@@ -7,7 +7,8 @@ class ChessBoardUI {
       interactive: true,
       onMove: null, // callback(from, to, promotion)
       deckManager: null, // reference to CardDeckManager
-      onSquareTargeted: null // callback(square) for card targeting
+      onSquareTargeted: null, // callback(square) for card targeting
+      getActiveTurnColor: null // optional () => 'w'|'b'
     }, options);
 
     this.game = null; // instance of Chess
@@ -18,6 +19,8 @@ class ChessBoardUI {
     this.legalMoves = [];
     this.lastMove = null;
     this.pendingPromotion = null;
+    this._lastPointerTapAt = 0;
+    this._lastPointerTapSquare = null;
 
     // Drag state
     this.draggedPieceEl = null;
@@ -177,6 +180,24 @@ class ChessBoardUI {
             poisonOverlay.innerHTML = '🧪';
             sqEl.appendChild(poisonOverlay);
           }
+
+          // Frostmourne Enchantment
+          if (this.deckManager.hasFrostmourne && this.deckManager.hasFrostmourne(square)) {
+            sqEl.classList.add('frostmourne-square');
+            const fmOverlay = document.createElement('div');
+            fmOverlay.className = 'frostmourne-overlay';
+            fmOverlay.innerHTML = '🗡️';
+            sqEl.appendChild(fmOverlay);
+          }
+
+          // Polymorphed Frog Badge
+          if (this.deckManager.polymorphedPieces && this.deckManager.polymorphedPieces[square]) {
+            sqEl.classList.add('polymorph-square');
+            const polyOverlay = document.createElement('div');
+            polyOverlay.className = 'polymorph-overlay';
+            polyOverlay.innerHTML = '🐸';
+            sqEl.appendChild(polyOverlay);
+          }
         }
 
         // Render piece
@@ -221,10 +242,10 @@ class ChessBoardUI {
           } else if (this._isTargetValid(square, piece)) {
             sqEl.classList.add('targetable-square');
             if (this.targetingMode === 'my_knight') sqEl.classList.add('targetable-knight');
-            else if (this.targetingMode === 'my_pawn') sqEl.classList.add('targetable-pawn');
+            else if (this.targetingMode === 'my_pawn' || this.targetingMode === 'march_pawn') sqEl.classList.add('targetable-pawn');
             else if (this.targetingMode === 'my_rook' || this.targetingMode === 'my_officer' || this.targetingMode === 'my_piece') sqEl.classList.add('targetable-knight');
-            else if (this.targetingMode === 'enemy_piece' || this.targetingMode === 'enemy_pawn' || this.targetingMode === 'enemy_officer' || this.targetingMode === 'enemy_light_piece') sqEl.classList.add('targetable-enemy');
-            else if (this.targetingMode === 'empty_square') sqEl.classList.add('targetable-empty');
+            else if (this.targetingMode === 'enemy_piece' || this.targetingMode === 'enemy_pawn' || this.targetingMode === 'enemy_officer' || this.targetingMode === 'enemy_light_piece' || this.targetingMode === 'shadow_bolt_target') sqEl.classList.add('targetable-enemy');
+            else if (this.targetingMode === 'empty_square' || this.targetingMode === 'rank_4_5' || this.targetingMode === 'spawn_square' || this.targetingMode === 'teleport_dest' || this.targetingMode === 'square') sqEl.classList.add('targetable-empty');
           }
         }
 
@@ -250,9 +271,32 @@ class ChessBoardUI {
     this.render();
   }
 
+  hasValidTargets(mode, selectedSquare = null) {
+    if (!this.game || !mode) return true;
+    const prevMode = this.targetingMode;
+    const prevSelected = this.selectedTargetSquare;
+    this.targetingMode = mode;
+    this.selectedTargetSquare = selectedSquare;
+    let found = false;
+    const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    for (let r = 1; r <= 8 && !found; r++) {
+      for (let f = 0; f < 8; f++) {
+        const sq = files[f] + r;
+        const piece = this.getPieceAt(sq);
+        if (this._isTargetValid(sq, piece)) {
+          found = true;
+          break;
+        }
+      }
+    }
+    this.targetingMode = prevMode;
+    this.selectedTargetSquare = prevSelected;
+    return found;
+  }
+
   _isTargetValid(square, piece) {
     if (!this.targetingMode) return false;
-    const turn = this.options.playerColor || (this.game ? this.game.turn() : 'w');
+    const turn = this.options.playerColor || (typeof this.options.getActiveTurnColor === 'function' ? this.options.getActiveTurnColor() : null) || (this.game ? this.game.turn() : 'w');
     const opponent = turn === 'w' ? 'b' : 'w';
 
     switch (this.targetingMode) {
@@ -264,16 +308,30 @@ class ChessBoardUI {
         return piece !== null && piece.color === turn && (piece.type === 'r' || piece.type === 'b' || piece.type === 'n');
       case 'my_piece':
         return piece !== null && piece.color === turn && piece.type !== 'k';
-      case 'my_pawn': {
+      case 'my_pawn':
+        return piece !== null && piece.color === turn && piece.type === 'p';
+      case 'march_pawn': {
         if (!piece || piece.color !== turn || piece.type !== 'p') return false;
-        if (this.selectedTargetSquare) return true; // Step 2 of shadow swap
-        // If targeting mode is plain my_pawn for blessing/poison, any pawn is valid
-        return true;
+        const r = parseInt(square[1], 10);
+        const fwdRank = turn === 'w' ? r + 1 : r - 1;
+        if (fwdRank < 1 || fwdRank > 8) return false;
+        return this.getPieceAt(square[0] + fwdRank) === null;
       }
       case 'empty_square':
         return piece === null;
       case 'enemy_piece':
         return piece !== null && piece.color === opponent && piece.type !== 'k';
+      case 'shadow_bolt_target': {
+        if (!piece || piece.color !== opponent || piece.type === 'k') return false;
+        const r = parseInt(square[1], 10);
+        const pushBackRank = opponent === 'w' ? r - 1 : r + 1;
+        if (pushBackRank < 1 || pushBackRank > 8) return false;
+        return this.getPieceAt(square[0] + pushBackRank) === null;
+      }
+      case 'rank_4_5': {
+        const r = parseInt(square[1], 10);
+        return r === 4 || r === 5;
+      }
       case 'enemy_pawn':
         return piece !== null && piece.color === opponent && piece.type === 'p';
       case 'enemy_officer':
@@ -345,6 +403,7 @@ class ChessBoardUI {
 
   onSquareClick(square, event) {
     if (!this.options.interactive || !this.game || this.game.game_over()) return;
+    if (this._suppressClickUntil && Date.now() < this._suppressClickUntil) return;
 
     // Handle Targeting Mode for Spells
     if (this.targetingMode) {
@@ -499,7 +558,7 @@ class ChessBoardUI {
 
     const result = this.game.move(moveData);
     if (result) {
-      // Clear frozen status, divine shield, or iron guard from captured square
+      // Clear captured enemy buffs from destination square (deadlyPoisons handled in checkDecreePenalties)
       if (this.deckManager) {
         if (this.deckManager.frozenPieces && this.deckManager.frozenPieces[to]) {
           delete this.deckManager.frozenPieces[to];
@@ -509,6 +568,12 @@ class ChessBoardUI {
         }
         if (this.deckManager.ironGuards && this.deckManager.ironGuards[to]) {
           delete this.deckManager.ironGuards[to];
+        }
+        if (this.deckManager.polymorphedPieces && this.deckManager.polymorphedPieces[to]) {
+          delete this.deckManager.polymorphedPieces[to];
+        }
+        if (this.deckManager.frostmournePieces && this.deckManager.frostmournePieces[to]) {
+          delete this.deckManager.frostmournePieces[to];
         }
       }
       this.lastMove = { from, to };
@@ -558,76 +623,94 @@ class ChessBoardUI {
 
   _bindPieceEvents(pieceEl, square) {
     let startX = 0, startY = 0;
-    let isDragging = false;
+    let isPointerDown = false;
+    let hasDragged = false;
     let ghostEl = null;
+
+    const cleanupDrag = () => {
+      isPointerDown = false;
+      hasDragged = false;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      if (ghostEl) {
+        ghostEl.remove();
+        ghostEl = null;
+      }
+      const curPieceEl = this.boardGrid && this.boardGrid.querySelector(`.square[data-square="${square}"] .piece`);
+      if (curPieceEl) curPieceEl.style.opacity = '1';
+      pieceEl.style.opacity = '1';
+    };
 
     const onPointerDown = (e) => {
       if (!this.options.interactive || !this.game || this.game.game_over()) return;
+      if (e.button !== undefined && e.button !== 0) return;
 
-      // In targeting mode, execute target click immediately and do NOT drag!
-      if (this.targetingMode) {
-        e.preventDefault();
-        e.stopPropagation();
-        this.onSquareClick(square, e);
-        return;
-      }
+      // In targeting mode, let native click event handle target selection cleanly (prevents double firing)
+      if (this.targetingMode) return;
 
-      // In card chess mode, prevent dragging if already moved this turn
-      if (this.options.hasMovedThisTurn && this.options.hasMovedThisTurn()) {
-        return;
-      }
+      // In card chess mode, let click handler show toast if already moved this turn
+      if (this.options.hasMovedThisTurn && this.options.hasMovedThisTurn()) return;
 
       const piece = this.getPieceAt(square);
       if (!piece || piece.color !== this.game.turn()) return;
       if (this.options.playerColor && this.options.playerColor !== piece.color) return;
 
       // Check if piece is frozen
-      if (this.deckManager && this.deckManager.isPieceFrozen(square)) {
-        if (window.sounds) window.sounds.play('freeze');
-        return;
-      }
+      if (this.deckManager && this.deckManager.isPieceFrozen(square)) return;
 
-      isDragging = true;
-      startX = e.clientX || (e.touches && e.touches[0].clientX);
-      startY = e.clientY || (e.touches && e.touches[0].clientY);
-
-      this.selectedSquare = square;
-      this.legalMoves = this._filterMovesByDecrees(this.game.moves({ square: square, verbose: true }), square);
-      this.render();
-
-      // Create floating drag clone
-      ghostEl = pieceEl.cloneNode(true);
-      ghostEl.classList.add('dragging-ghost');
-      document.body.appendChild(ghostEl);
-      this._positionGhost(ghostEl, startX, startY);
-
-      pieceEl.style.opacity = '0.3';
+      isPointerDown = true;
+      hasDragged = false;
+      startX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0].clientX) || 0;
+      startY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0].clientY) || 0;
 
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerCancel);
     };
 
     const onPointerMove = (e) => {
-      if (!isDragging || !ghostEl) return;
-      const x = e.clientX || (e.touches && e.touches[0].clientX);
-      const y = e.clientY || (e.touches && e.touches[0].clientY);
-      this._positionGhost(ghostEl, x, y);
+      if (!isPointerDown) return;
+      const x = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0].clientX) || 0;
+      const y = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0].clientY) || 0;
+
+      if (!hasDragged) {
+        if (Math.hypot(x - startX, y - startY) < 6) return;
+        hasDragged = true;
+
+        // Highlight legal moves cleanly once drag threshold is exceeded
+        this.selectedSquare = square;
+        this.legalMoves = this._filterMovesByDecrees(this.game.moves({ square: square, verbose: true }), square);
+        const piece = this.getPieceAt(square);
+        this.render();
+
+        const livePieceEl = this.boardGrid && this.boardGrid.querySelector(`.square[data-square="${square}"] .piece`);
+        if (livePieceEl) livePieceEl.style.opacity = '0.3';
+
+        ghostEl = document.createElement('div');
+        ghostEl.className = 'piece dragging-ghost';
+        if (piece) ghostEl.innerHTML = getPieceSvg(piece.type, piece.color);
+        document.body.appendChild(ghostEl);
+      }
+
+      if (ghostEl) {
+        this._positionGhost(ghostEl, x, y);
+      }
     };
 
     const onPointerUp = (e) => {
-      if (!isDragging) return;
-      isDragging = false;
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
+      if (!isPointerDown) return;
+      const dragged = hasDragged;
+      const x = e.clientX !== undefined ? e.clientX : ((e.changedTouches && e.changedTouches[0].clientX) || 0);
+      const y = e.clientY !== undefined ? e.clientY : ((e.changedTouches && e.changedTouches[0].clientY) || 0);
+      cleanupDrag();
 
-      if (ghostEl) {
-        ghostEl.remove();
-        ghostEl = null;
+      if (!dragged) {
+        // Pure tap: let the upcoming click event on square select/move cleanly
+        return;
       }
-      pieceEl.style.opacity = '1';
 
-      const x = e.clientX || (e.changedTouches && e.changedTouches[0].clientX);
-      const y = e.clientY || (e.changedTouches && e.changedTouches[0].clientY);
+      this._suppressClickUntil = Date.now() + 350;
 
       // Find drop square
       const dropEl = document.elementFromPoint(x, y);
@@ -644,13 +727,11 @@ class ChessBoardUI {
       }
     };
 
+    const onPointerCancel = () => {
+      cleanupDrag();
+    };
+
     pieceEl.addEventListener('pointerdown', onPointerDown);
-    pieceEl.addEventListener('click', (e) => {
-      if (this.targetingMode) {
-        e.stopPropagation();
-        this.onSquareClick(square, e);
-      }
-    });
   }
 
   _positionGhost(el, x, y) {

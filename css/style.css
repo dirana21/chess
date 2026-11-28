@@ -2552,6 +2552,35 @@ body {
   filter: drop-shadow(0 0 6px #22c55e);
 }
 
+.frostmourne-square {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, rgba(14, 165, 233, 0.1) 100%) !important;
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.55);
+}
+
+.frostmourne-overlay {
+  position: absolute;
+  bottom: 2px;
+  left: 3px;
+  font-size: 1.05rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 6px #38bdf8);
+}
+
+.polymorph-square {
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.35) 0%, rgba(22, 163, 74, 0.12) 100%) !important;
+}
+
+.polymorph-overlay {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 1rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 5px #4ade80);
+}
+
 .forbidden-overlay {
   position: absolute;
   font-size: 1.3rem;
@@ -4171,7 +4200,6 @@ body {
 
 .hs-back-arrow {
   pointer-events: none;
-}
   color: #fbbf24;
 }
 
@@ -5482,14 +5510,15 @@ body {
   .hs-mob-tab-btn {
     flex: 1 !important;
     min-height: 44px !important;
-    padding: 0.4rem 0.4rem !important;
-    font-size: 0.85rem !important;
+    padding: 0.35rem 0.4rem !important;
+    font-size: 0.78rem !important;
     font-weight: 800 !important;
     border-radius: 10px !important;
+    white-space: nowrap !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 0.35rem !important;
+    gap: 0.25rem !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     background: rgba(255, 255, 255, 0.05) !important;
     color: #94a3b8 !important;
@@ -5869,44 +5898,171 @@ body {
 }
 
 
-/* Mobile Inventory Overhaul */
+/* Mobile & Android Responsive Overhaul (<= 760px & <= 600px) */
+@media (max-width: 760px) {
+  .board-play-area {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+  }
+
+  .card-history-sidebar {
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 2px;
+  }
+
+  .card-history-header {
+    display: none;
+  }
+
+  .card-history-list {
+    flex-direction: row;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .turn-timer-dock {
+    width: 100%;
+    max-width: var(--board-size, min(94vw, 400px));
+    min-width: 0;
+    margin-top: 4px;
+  }
+
+  .btn-end-turn {
+    height: 46px;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0 1rem;
+    border-radius: 10px;
+  }
+
+  .end-turn-timer-val {
+    margin-top: 0;
+  }
+
+  .end-turn-progress-track {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
+  .app-header {
+    padding: 0.25rem 0.45rem !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    min-height: calc(50px + env(safe-area-inset-top, 0px)) !important;
+    gap: 0.25rem !important;
+  }
+
+  .header-logo .logo-title {
+    display: none !important;
+  }
+
+  .header-actions {
+    gap: 0.28rem !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .header-actions .btn-action-logs {
+    font-size: 0.72rem !important;
+    padding: 0.32rem 0.48rem !important;
+    min-height: 36px !important;
+    white-space: nowrap !important;
+  }
+
+  .hs-top-bar {
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    height: calc(50px + env(safe-area-inset-top, 0px)) !important;
+  }
+
+  #screen-game {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Prevent Android browser zoom when focusing inputs */
+  .form-input,
+  .form-select,
+  .hs-search-input,
+  .spellbook-search-input {
+    font-size: 16px !important;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  .targeting-banner {
+    width: var(--board-size, min(94vw, 360px));
+    padding: 0.5rem 0.7rem;
+    gap: 0.5rem;
+    border-radius: 10px;
+  }
+
+  .btn-cancel-spell {
+    min-height: 38px;
+    min-width: 84px;
+    flex-shrink: 0;
+  }
+
   .inventory-modal {
     width: 96vw !important;
     max-width: 96vw !important;
-    max-height: 94vh !important;
+    max-height: 92dvh !important;
     padding: 0 !important;
   }
 
   .inventory-header {
-    padding: 0.6rem 0.75rem !important;
-    gap: 0.4rem !important;
+    padding: 0.6rem 0.7rem !important;
+    gap: 0.45rem !important;
+    align-items: flex-start !important;
+  }
+
+  .inventory-title-group {
+    flex: 1 !important;
+    min-width: 0 !important;
   }
 
   .inventory-title {
-    font-size: 0.95rem !important;
+    font-size: 0.9rem !important;
+    flex-wrap: nowrap !important;
   }
 
   .inventory-title span:nth-child(2) {
-    max-width: 140px;
+    max-width: 145px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .inventory-subtitle {
-    font-size: 0.72rem !important;
+    font-size: 0.7rem !important;
   }
 
   .inv-header-actions {
     display: flex !important;
     align-items: center !important;
-    gap: 0.4rem !important;
+    gap: 0.35rem !important;
     flex-shrink: 0 !important;
   }
 
   .btn-inv-rules {
-    display: none !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .btn-inv-rules::before {
+    content: '📖';
+    font-size: 1rem;
   }
 
   .btn-close-inv {
@@ -5914,26 +6070,141 @@ body {
     min-height: 38px !important;
     width: 38px !important;
     height: 38px !important;
-    font-size: 1.2rem !important;
+    font-size: 1.15rem !important;
     flex-shrink: 0 !important;
   }
 
   .inventory-cards-container {
     gap: 0.55rem !important;
-    padding: 0.75rem 0.5rem !important;
+    padding: 0.7rem 0.5rem !important;
+    align-items: stretch !important;
+    -webkit-overflow-scrolling: touch !important;
+    max-height: calc(92dvh - 135px) !important;
   }
 
-  .inventory-modal .card {
-    width: 152px !important;
-    height: 215px !important;
-    padding: 0.5rem !important;
+  .inventory-modal .hs-card {
+    width: calc(50% - 0.3rem) !important;
+    min-width: 138px !important;
+    max-width: 185px !important;
+    height: auto !important;
+    min-height: 226px !important;
+    padding: 0.42rem !important;
+    transform: none !important;
   }
 
-  .inventory-modal .card .card-description {
-    font-size: 0.7rem !important;
+  .inventory-modal .hs-card .card-desc {
+    font-size: 0.66rem !important;
     line-height: 1.25 !important;
-    max-height: 55px !important;
+    align-items: flex-start !important;
+    overflow-y: auto !important;
+    padding: 5px 5px !important;
   }
+
+  .inventory-modal .hs-card .btn-play-card {
+    min-height: 34px !important;
+    font-size: 0.72rem !important;
+  }
+
+  .deck-preset-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+    padding: 0.75rem 0.85rem;
+  }
+
+  .btn-deck-edit {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .game-hud-bar {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .hud-left-group {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .btn-hud {
+    padding: 0.32rem 0.52rem;
+    min-height: 36px;
+    font-size: 0.76rem;
+    gap: 0.28rem;
+  }
+
+  .hud-mana-pill {
+    font-size: 0.7rem;
+    padding: 0.08rem 0.35rem;
+  }
+
+  .hud-timer-hint {
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .btn-hud-effects .hud-label {
+    display: none;
+  }
+
+  .inventory-modal .hs-card {
+    min-width: 130px !important;
+  }
+}
+
+/* Custom In-App Dialog Modal (Android WebView safe) */
+.app-dialog-card {
+  max-width: 400px;
+  width: 90vw;
+  text-align: center;
+  padding: 1.4rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.app-dialog-title {
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.app-dialog-message {
+  color: #cbd5e1;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.app-dialog-input {
+  width: 100%;
+  font-size: 1rem;
+  padding: 0.65rem 0.85rem;
+}
+
+.app-dialog-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.app-dialog-actions .btn {
+  flex: 1;
+  min-height: 44px;
+}
+
+.btn-danger-confirm {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #fff;
+  border: 1px solid #f87171;
+  font-weight: 700;
+}
+
+.btn-danger-confirm:hover {
+  background: linear-gradient(135deg, #f87171, #dc2626);
 }
 
 /* Card Inspector Modal */

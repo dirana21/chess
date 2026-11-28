@@ -322,9 +322,9 @@ const CARDS_DATABASE = [
     type: 'spell',
     manaCost: 6,
     category: 'control',
-    description: 'Леденящий буран накрывает вражескую армию: ВСЕ пешки соперника замерзают во льду на 1 ход!',
+    description: 'Леденящий буран накрывает вражескую армию: ВСЕ фигуры соперника (кроме короля) замерзают во льду на 1 ход!',
     requiresTarget: false,
-    tip: 'Парализует всю пешечную структуру противника и выигрывает решающий темп.'
+    tip: 'Парализует всю армию противника и выигрывает решающий темп.'
   },
 
   // =========================================================================
@@ -490,7 +490,7 @@ const CARDS_DATABASE = [
     manaCost: 3,
     category: 'attack',
     description: 'Теневая волна отбрасывает выбранную вражескую фигуру назад на 1 клетку к её тылу!',
-    requiresTarget: 'enemy_piece',
+    requiresTarget: 'shadow_bolt_target',
     targetHint: 'Выберите фигуру врага (кроме короля), позади которой свободно',
     tip: 'Сбрасывает вражеских коней и ферзей с выгодных атакующих позиций.'
   },
@@ -503,7 +503,7 @@ const CARDS_DATABASE = [
     manaCost: 2,
     category: 'attack',
     description: 'Град стрел накрывает выбранную 4-ю или 5-ю горизонталь: все пешки врага на ней застывают на 1 ход.',
-    requiresTarget: 'square',
+    requiresTarget: 'rank_4_5',
     targetHint: 'Кликните по любой клетке на 4-й или 5-й горизонтали',
     tip: 'Останавливает пешечную лавину соперника прямо на передовой линии.'
   },
@@ -610,7 +610,7 @@ const CARDS_DATABASE = [
     manaCost: 1,
     category: 'tactics',
     description: 'Выберите вашу пешку: она мгновенно шагает на 1 клетку вперёд без траты хода!',
-    requiresTarget: 'my_pawn',
+    requiresTarget: 'march_pawn',
     targetHint: 'Кликните по вашей пешке, перед которой есть свободная клетка',
     tip: 'Бесплатный темп! Продвиньте пешку вперёд без траты хода — отлично для захвата центра.'
   },
@@ -835,6 +835,7 @@ class CardDeckManager {
     this.deadlyPoisons = {}; // { [square]: { color, turns, createdPly, state } }
     this.polymorphedPieces = {}; // { [square]: { originalType, color, turns, createdPly, state } }
     this.fireTrails = {}; // { [square]: { color, turns, createdPly, state } }
+    this.frostmournePieces = {}; // { [square]: { color, turns, createdPly, state } }
     this.infantryMarchActive = false;
 
     // Hearthstone-style Mana System
@@ -918,6 +919,7 @@ class CardDeckManager {
     this.deadlyPoisons = {};
     this.polymorphedPieces = {};
     this.fireTrails = {};
+    this.frostmournePieces = {};
     this.infantryMarchActive = false;
 
     // Hearthstone-style Mana System reset
@@ -1120,6 +1122,43 @@ class CardDeckManager {
     return ft.turns > 0 && ft.state !== EFFECT_STATE.EXPIRED;
   }
 
+  addFrostmourne(square, color, turns = 2, currentPly = null) {
+    const ply = (currentPly !== null && currentPly !== undefined) ? currentPly : this.currentPly;
+    this.frostmournePieces[square] = {
+      square: square,
+      color: color,
+      turns: turns,
+      createdPly: ply,
+      state: EFFECT_STATE.APPLIED
+    };
+  }
+
+  hasFrostmourne(square) {
+    const fm = this.frostmournePieces[square];
+    if (!fm) return false;
+    return fm.turns > 0 && fm.state !== EFFECT_STATE.EXPIRED;
+  }
+
+  movePieceBuffs(fromSq, toSq) {
+    if (!fromSq || !toSq || fromSq === toSq) return;
+    const maps = [
+      this.divineShields,
+      this.ironGuards,
+      this.deadlyPoisons,
+      this.polymorphedPieces,
+      this.frostmournePieces,
+      this.frozenPieces
+    ];
+    maps.forEach(map => {
+      if (map && map[fromSq]) {
+        const entry = map[fromSq];
+        delete map[fromSq];
+        entry.square = toSq;
+        map[toSq] = entry;
+      }
+    });
+  }
+
   // Clear frozen piece artifacts if piece was captured, swapped or removed
   syncWithBoard(chessGame) {
     if (!chessGame || typeof chessGame.get !== 'function') return;
@@ -1156,6 +1195,13 @@ class CardDeckManager {
       const piece = chessGame.get(sq);
       if (!piece || piece.color !== this.polymorphedPieces[sq].color) {
         delete this.polymorphedPieces[sq];
+      }
+    }
+
+    for (const sq in this.frostmournePieces) {
+      const piece = chessGame.get(sq);
+      if (!piece || piece.color !== this.frostmournePieces[sq].color) {
+        delete this.frostmournePieces[sq];
       }
     }
   }
@@ -1330,6 +1376,21 @@ class CardDeckManager {
               }
             }
             delete this.polymorphedPieces[sq];
+          }
+        }
+      }
+    }
+
+    // 10b. Decrement Frostmourne Enchantments
+    for (const sq in this.frostmournePieces) {
+      const fm = this.frostmournePieces[sq];
+      if (fm.color === justMovedColor) {
+        if (fm.createdPly === ply) {
+          fm.state = EFFECT_STATE.ACTIVE;
+        } else {
+          fm.turns--;
+          if (fm.turns <= 0) {
+            delete this.frostmournePieces[sq];
           }
         }
       }

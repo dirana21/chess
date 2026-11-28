@@ -1226,22 +1226,18 @@ document.addEventListener('DOMContentLoaded', () => {
           : 'Соперник призвал павшего Коня на поле боя!';
       case 'frostmourne':
         return sq
-          ? `Ваша фигура на клетке ${sq} скована вечной мерзлотой Ледяной Скорби на 2 хода!`
-          : 'Ваша фигура скована вечным льдом на 2 хода!';
+          ? `Фигура соперника на клетке ${sq} зачарована «Ледяной Скорбью»: при взятии она замораживает ваших соседей!`
+          : 'Фигура соперника зачарована «Ледяной Скорбью»: при взятии она замораживает соседние фигуры!';
       case 'shadow_bolt':
         return sq
-          ? `Ваша пешка на клетке ${sq} поражена Теневым Разрядом и стёрта с доски!`
-          : 'Ваша пешка поражена Теневым Разрядом и уничтожена!';
+          ? `Ваша фигура отброшена Теневым Разрядом на ${sq} назад к тылу!`
+          : 'Ваша фигура поражена Теневым Разрядом и отброшена назад!';
       case 'healing_prayer':
-        return sq
-          ? `Соперник очистил фигуру на ${sq} от льда и защитил Железным Панцирем на 2 хода!`
-          : 'Соперник исцелил свою фигуру и защитил её панцирем!';
+        return 'Соперник применил «Слово Очищения» и развеял все ваши указы, ловушки и заморозки!';
       case 'arrow_volley':
-        return sq
-          ? `Шквал стрел сразил вашу пешку на клетке ${sq}!`
-          : 'Шквал стрел уничтожил вашу пешку!';
+        return 'Шквал стрел накрыл горизонталь и заморозил ваши пешки на 1 ход!';
       case 'spell_reflect':
-        return 'Секрет: ваше следующее заклинание будет отражено, а соперник возьмёт карту!';
+        return 'Секрет: ваше следующее заклинание будет отражено, а соперник возьмёт +2 карты!';
       case 'kings_gambit':
         return 'Соперник совершил Королевский Гамбит: Король и Ладья внезапно поменялись местами!';
       case 'ice_barrier':
@@ -1251,7 +1247,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ? `Цепная молния поразила клетку ${sq} и сковала льдом соседние фигуры вашей армии!`
           : 'Цепная молния поразила несколько ваших фигур ледяным разрядом!';
       case 'shield_wall':
-        return 'Пехотный строй защищён Стеной Щитов: союзные пешки укрыты Божественным Щитом на 2 хода!';
+        return 'Пехотный строй защищён Стеной Щитов: союзные пешки получили иммунитет ко льду на 2 хода!';
       case 'blood_pact':
         return 'Кровавый Пакт: принесено в жертву 20 секунд времени ради 2 новых карт!';
       case 'earthquake':
@@ -1525,7 +1521,77 @@ document.addEventListener('DOMContentLoaded', () => {
   let timerBlack = timeInitial;
   let timerInterval = null;
 
+  const appDialogModal = document.getElementById('app-dialog-modal');
+  const appDialogTitle = document.getElementById('app-dialog-title');
+  const appDialogMessage = document.getElementById('app-dialog-message');
+  const appDialogInput = document.getElementById('app-dialog-input');
+  const appDialogCancel = document.getElementById('app-dialog-cancel');
+  const appDialogOk = document.getElementById('app-dialog-ok');
+
+  function showAppConfirm(title, message, okText = 'Да', danger = false) {
+    if (!appDialogModal || !appDialogTitle || !appDialogMessage || !appDialogOk || !appDialogCancel) {
+      return Promise.resolve(window.confirm(message || title));
+    }
+    return new Promise((resolve) => {
+      appDialogTitle.textContent = title || 'Подтверждение';
+      appDialogMessage.textContent = message || '';
+      appDialogMessage.classList.toggle('hidden', !message);
+      if (appDialogInput) appDialogInput.classList.add('hidden');
+      appDialogOk.textContent = okText;
+      appDialogOk.className = danger ? 'btn btn-danger-confirm' : 'btn btn-primary';
+      appDialogCancel.classList.remove('hidden');
+
+      const cleanup = (result) => {
+        appDialogModal.classList.add('hidden');
+        appDialogOk.onclick = null;
+        appDialogCancel.onclick = null;
+        appDialogModal.onclick = null;
+        resolve(result);
+      };
+      appDialogOk.onclick = () => cleanup(true);
+      appDialogCancel.onclick = () => cleanup(false);
+      appDialogModal.onclick = (e) => { if (e.target === appDialogModal) cleanup(false); };
+      appDialogModal.classList.remove('hidden');
+    });
+  }
+
+  function showAppPrompt(title, defaultValue = '', okText = 'Сохранить') {
+    if (!appDialogModal || !appDialogTitle || !appDialogInput || !appDialogOk || !appDialogCancel) {
+      return Promise.resolve(window.prompt(title, defaultValue));
+    }
+    return new Promise((resolve) => {
+      appDialogTitle.textContent = title || 'Введите значение';
+      appDialogMessage.classList.add('hidden');
+      appDialogInput.classList.remove('hidden');
+      appDialogInput.value = defaultValue || '';
+      appDialogOk.textContent = okText;
+      appDialogOk.className = 'btn btn-primary';
+      appDialogCancel.classList.remove('hidden');
+
+      const cleanup = (val) => {
+        appDialogModal.classList.add('hidden');
+        appDialogOk.onclick = null;
+        appDialogCancel.onclick = null;
+        appDialogInput.onkeydown = null;
+        appDialogModal.onclick = null;
+        resolve(val);
+      };
+      appDialogOk.onclick = () => cleanup(appDialogInput.value);
+      appDialogCancel.onclick = () => cleanup(null);
+      appDialogInput.onkeydown = (e) => {
+        if (e.key === 'Enter') cleanup(appDialogInput.value);
+        if (e.key === 'Escape') cleanup(null);
+      };
+      appDialogModal.onclick = (e) => { if (e.target === appDialogModal) cleanup(null); };
+      appDialogModal.classList.remove('hidden');
+      setTimeout(() => { appDialogInput.focus(); appDialogInput.select(); }, 50);
+    });
+  }
+
   function showToast(message, duration = 3000) {
+    while (toastContainer && toastContainer.children.length >= 3) {
+      toastContainer.firstElementChild.remove();
+    }
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
@@ -1545,7 +1611,8 @@ document.addEventListener('DOMContentLoaded', () => {
       playerColor: (mode === 'online' || mode === 'bot') ? myColor : null,
       onMove: handleLocalMove,
       onSquareTargeted: handleSquareTargeted,
-      hasMovedThisTurn: () => hasMovedThisTurn && gameVariant === 'cards'
+      hasMovedThisTurn: () => hasMovedThisTurn && gameVariant === 'cards',
+      getActiveTurnColor: () => (gameVariant === 'cards') ? currentTurnPlayer : (game ? game.turn() : 'w')
     });
     boardUI.setGame(game);
   }
@@ -1669,8 +1736,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function triggerCardDraw() {
-    if (gameVariant !== 'cards') return;
+  function triggerCardDraw(notifyIfFull = false) {
+    if (gameVariant !== 'cards') return null;
     const drawn = deckManager.drawCard();
     if (drawn) {
       if (window.sounds) window.sounds.play('card_draw');
@@ -1678,7 +1745,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (btnOpenCardsInv) btnOpenCardsInv.classList.add('has-new-card');
       renderCardsHand();
       showToast(`🎴 Получена карта: ${drawn.name}!`);
+      return drawn;
+    } else if (notifyIfFull) {
+      showToast('🃏 Рука заполнена (максимум 4 карты).');
     }
+    return null;
   }
 
   function showCardDrawAnnouncement() {
@@ -1819,11 +1890,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    let activeHistoryKey = null;
+    let lastHistoryHoverTime = 0;
+
     const displayList = cardPlayHistory.slice(0, 4);
     displayList.forEach((entry, index) => {
       const itemEl = document.createElement('div');
       itemEl.className = `card-history-item ${entry.isPlayer ? 'caster-player' : 'caster-opponent'} rarity-${entry.rarity}`;
       itemEl.dataset.index = index;
+      const entryKey = `${entry.timestamp}_${index}`;
 
       itemEl.innerHTML = `
         <div class="card-history-mana">💎${entry.manaCost}</div>
@@ -1832,21 +1907,37 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       itemEl.addEventListener('mouseenter', () => {
+        if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
+        lastHistoryHoverTime = Date.now();
+        activeHistoryKey = entryKey;
         showCardHistoryTooltip(entry, itemEl);
       });
       itemEl.addEventListener('mouseleave', () => {
+        if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return;
+        activeHistoryKey = null;
         hideCardHistoryTooltip();
       });
       itemEl.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (cardHistoryTooltip && !cardHistoryTooltip.classList.contains('hidden')) {
+        const isVisible = cardHistoryTooltip && !cardHistoryTooltip.classList.contains('hidden');
+        // Prevent synthetic mouseenter+click double-toggle on touch/hybrid Android devices
+        if (isVisible && activeHistoryKey === entryKey && (Date.now() - lastHistoryHoverTime) > 250) {
+          activeHistoryKey = null;
           hideCardHistoryTooltip();
         } else {
+          activeHistoryKey = entryKey;
           showCardHistoryTooltip(entry, itemEl);
         }
       });
 
       cardHistoryList.appendChild(itemEl);
+    });
+  }
+
+  if (cardHistoryTooltip) {
+    cardHistoryTooltip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hideCardHistoryTooltip();
     });
   }
 
@@ -2079,15 +2170,25 @@ document.addEventListener('DOMContentLoaded', () => {
           boardUI.lastMove = { from: res.from, to: res.to };
           boardUI.render();
 
-          // Clean up captured square effects
+          // Clean up captured square effects (deadlyPoisons cleaned inside checkDecreePenalties)
           if (deckManager) {
             if (deckManager.frozenPieces && deckManager.frozenPieces[res.to]) delete deckManager.frozenPieces[res.to];
             if (deckManager.divineShields && deckManager.divineShields[res.to]) delete deckManager.divineShields[res.to];
             if (deckManager.ironGuards && deckManager.ironGuards[res.to]) delete deckManager.ironGuards[res.to];
+            if (deckManager.polymorphedPieces && deckManager.polymorphedPieces[res.to]) delete deckManager.polymorphedPieces[res.to];
+            if (deckManager.frostmournePieces && deckManager.frostmournePieces[res.to]) delete deckManager.frostmournePieces[res.to];
           }
 
           updateGameUI(res);
           checkDecreePenalties(res, opponentColor, totalMovesCount);
+
+          if (deckManager && typeof deckManager.movePieceBuffs === 'function') {
+            const pAfter = game.get(res.to);
+            if (pAfter && pAfter.color === opponentColor) {
+              deckManager.movePieceBuffs(res.from, res.to);
+            }
+          }
+          if (boardUI) boardUI.render();
 
           if (res.captured) {
             window.sounds.play('capture');
@@ -2406,6 +2507,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1. Decrees & Curses (Perspective-Tailored)
     if (deckManager.activeDecrees && deckManager.activeDecrees.length > 0) {
       deckManager.activeDecrees.forEach(d => {
+        if (!d || d.duration <= 0 || d.state === 'EXPIRED') return;
         const isEnemy = d.owner !== myColor;
         const details = getDecreeDetailsForPerspective(d, isEnemy);
         const stateBadge = d.state === 'APPLIED' ? '✨ Только наложен' : (d.state === 'TICKING' ? '⏳ Тикает' : '🟢 Есть эффект');
@@ -2560,6 +2662,127 @@ document.addEventListener('DOMContentLoaded', () => {
           penalty: 'Любая фигура (кроме короля) мгновенно сгорает дотла!',
           shortDesc: isMyFire ? `Клетка ${sq.toUpperCase()} горит ➔ враг сгорит` : `Клетка ${sq.toUpperCase()} горит ➔ вы сгорите`,
           advice: isMyFire ? 'Огонь заблокировал клетку для врага.' : `Опасно! Клетка ${sq.toUpperCase()} охвачена пламенем!`
+        });
+      }
+    }
+
+    // 7. Piece Buffs (Divine Shields, Iron Guards, Deadly Poisons, Frostmourne, Polymorph)
+    if (deckManager.divineShields) {
+      for (const sq in deckManager.divineShields) {
+        const ds = deckManager.divineShields[sq];
+        if (!ds || ds.turns <= 0) continue;
+        const isMy = ds.color === myColor;
+        list.push({
+          id: 'ds_' + sq,
+          name: `Божественный Щит (${sq.toUpperCase()})`,
+          icon: '🛡️',
+          category: isMy ? 'my_buff' : 'enemy_buff',
+          badgeText: isMy ? '🛡️ ВАШ ЩИТ' : '🛡️ ЩИТ ВРАГА',
+          owner: ds.color,
+          turns: ds.turns,
+          state: ds.state || 'ACTIVE',
+          stateBadge: ds.state === 'APPLIED' ? '✨ Только наложен' : '🟢 Есть эффект',
+          target: `Фигура на клетке ${sq.toUpperCase()}`,
+          trigger: 'Попытка взятия этой фигуры',
+          penalty: 'Фигура неуязвима к любым взятиям',
+          shortDesc: `Фигуру на ${sq.toUpperCase()} нельзя срубить`,
+          advice: isMy ? 'Смело выводите защищённую фигуру вперёд!' : 'Подождите спадания щита или снимите его очищением.'
+        });
+      }
+    }
+
+    if (deckManager.ironGuards) {
+      for (const sq in deckManager.ironGuards) {
+        const ig = deckManager.ironGuards[sq];
+        if (!ig || ig.turns <= 0) continue;
+        const isMy = ig.color === myColor;
+        list.push({
+          id: 'ig_' + sq,
+          name: `Железный Панцирь (${sq.toUpperCase()})`,
+          icon: '⚙️',
+          category: isMy ? 'my_buff' : 'enemy_buff',
+          badgeText: isMy ? '⚙️ ВАША БРОНЯ' : '⚙️ БРОНЯ ВРАГА',
+          owner: ig.color,
+          turns: ig.turns,
+          state: ig.state || 'ACTIVE',
+          stateBadge: ig.state === 'APPLIED' ? '✨ Только наложен' : '🟢 Есть эффект',
+          target: `Фигура на клетке ${sq.toUpperCase()}`,
+          trigger: 'Попытка заморозки или оглушения',
+          penalty: 'Полный иммунитет ко льду',
+          shortDesc: `Иммунитет ко льду на ${sq.toUpperCase()}`,
+          advice: 'Эту фигуру нельзя заморозить.'
+        });
+      }
+    }
+
+    if (deckManager.deadlyPoisons) {
+      for (const sq in deckManager.deadlyPoisons) {
+        const dp = deckManager.deadlyPoisons[sq];
+        if (!dp || dp.turns <= 0) continue;
+        const isMy = dp.color === myColor;
+        list.push({
+          id: 'poison_' + sq,
+          name: `Смертельный Яд (${sq.toUpperCase()})`,
+          icon: '🧪',
+          category: isMy ? 'my_trap' : 'enemy_trap',
+          badgeText: isMy ? '🧪 ВАШ ЯД' : '⚠️ ЯДОВИТАЯ ПЕШКА',
+          owner: dp.color,
+          turns: dp.turns,
+          state: dp.state || 'ACTIVE',
+          stateBadge: dp.state === 'APPLIED' ? '✨ Только наложен' : '🟢 Есть эффект',
+          target: `Пешка на клетке ${sq.toUpperCase()}`,
+          trigger: isMy ? 'Враг рубит вашу ядовитую пешку' : 'Если ВЫ срубите эту пешку',
+          penalty: 'Нападавшая фигура мгновенно погибает от яда!',
+          shortDesc: `Взятие пешки на ${sq.toUpperCase()} убьёт атакующего`,
+          advice: isMy ? 'Приманка смертельна для вражеских фигур.' : 'Не берите эту пешку ценной фигурой!'
+        });
+      }
+    }
+
+    if (deckManager.frostmournePieces) {
+      for (const sq in deckManager.frostmournePieces) {
+        const fm = deckManager.frostmournePieces[sq];
+        if (!fm || fm.turns <= 0) continue;
+        const isMy = fm.color === myColor;
+        list.push({
+          id: 'fm_' + sq,
+          name: `Ледяная Скорбь (${sq.toUpperCase()})`,
+          icon: '🗡️',
+          category: isMy ? 'my_buff' : 'enemy_buff',
+          badgeText: isMy ? '🗡️ ЧАРЫ КЛИНКА' : '🗡️ КЛИНОК ВРАГА',
+          owner: fm.color,
+          turns: fm.turns,
+          state: fm.state || 'ACTIVE',
+          stateBadge: fm.state === 'APPLIED' ? '✨ Только наложен' : '🟢 Есть эффект',
+          target: `Фигура на клетке ${sq.toUpperCase()}`,
+          trigger: 'При взятии фигуры противника',
+          penalty: 'Замораживает все соседние фигуры вокруг цели на 1 ход',
+          shortDesc: `Взятие зачарованной фигурой заморозит соседей`,
+          advice: 'Используйте зачарованную фигуру для прорыва в скопление врагов!'
+        });
+      }
+    }
+
+    if (deckManager.polymorphedPieces) {
+      for (const sq in deckManager.polymorphedPieces) {
+        const pm = deckManager.polymorphedPieces[sq];
+        if (!pm || pm.turns <= 0) continue;
+        const isMy = pm.color === myColor;
+        list.push({
+          id: 'poly_' + sq,
+          name: `Лягушка (${sq.toUpperCase()})`,
+          icon: '🐸',
+          category: isMy ? 'enemy_decree' : 'my_buff',
+          badgeText: '🐸 ПРЕВРАЩЕНИЕ',
+          owner: pm.color,
+          turns: pm.turns,
+          state: pm.state || 'ACTIVE',
+          stateBadge: pm.state === 'APPLIED' ? '✨ Только наложен' : '🟢 Есть эффект',
+          target: `Фигура на клетке ${sq.toUpperCase()}`,
+          trigger: 'До истечения 2 ходов',
+          penalty: 'Временно обращена в пешку; затем восстановится',
+          shortDesc: `Офицер обращён в пешку (${pm.turns}х)`,
+          advice: 'Уязвима в форме пешки, пока действует заклинание!'
         });
       }
     }
@@ -2793,7 +3016,7 @@ document.addEventListener('DOMContentLoaded', () => {
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const p = bState[r][c];
-          if (p && p.color === myColor) {
+          if (p && p.color === activeColor) {
             if (p.type === 'n') hasKnight = true;
             if (p.type === 'p') hasPawn = true;
           }
@@ -2821,11 +3044,11 @@ document.addEventListener('DOMContentLoaded', () => {
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const p = bState[r][c];
-          if (p && p.color === myColor && p.type !== 'k') hasMyPiece = true;
+          if (p && p.color === activeColor && p.type !== 'k') hasMyPiece = true;
         }
       }
-      if (!hasMyPiece) {
-        showToast('На доске нет подходящих фигур для телепортации!');
+      if (!hasMyPiece || (boardUI && !boardUI.hasValidTargets('teleport_dest'))) {
+        showToast('На доске нет подходящих фигур или свободных клеток для телепортации!');
         return;
       }
 
@@ -2840,6 +3063,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (card.requiresTarget) {
+      if (boardUI && !boardUI.hasValidTargets(card.requiresTarget)) {
+        if (window.sounds) window.sounds.play('illegal');
+        showToast(`⚠️ На доске нет подходящих целей для карты «${card.name}»!`);
+        return;
+      }
       pendingCard = card;
       targetingBanner.classList.remove('hidden');
       document.getElementById('targeting-instructions').innerHTML = card.targetHint || `Выберите цель на доске для «${card.name}»`;
@@ -2905,18 +3133,45 @@ document.addEventListener('DOMContentLoaded', () => {
     applyCardEffect(card, square, false);
   }
 
+  function isColorKingInCheck(color) {
+    if (!game) return false;
+    if (game.turn() === color) return game.in_check();
+    const parts = game.fen().split(' ');
+    parts[1] = color;
+    parts[3] = '-';
+    const probe = new Chess();
+    if (!probe.load(parts.join(' '))) return false;
+    if (typeof probe.set_freeze_fn === 'function') {
+      probe.set_freeze_fn((sq) => (gameVariant === 'cards' && deckManager) ? deckManager.isPieceFrozen(sq) : false);
+    }
+    return probe.in_check();
+  }
+
   function applyVoidTeleport(fromSquare, toSquare, isRemote = false, card = null) {
     const piece = game.get(fromSquare);
     if (!piece || game.get(toSquare)) return;
+
+    const casterColor = isRemote ? opponentColor : ((mode === 'pass') ? ((gameVariant === 'cards') ? currentTurnPlayer : (game ? game.turn() : 'w')) : myColor);
+    const prevFen = game.fen();
 
     game.remove(fromSquare);
     game.put(piece, toSquare);
     game.load(game.fen());
 
+    if (!isRemote && hasMovedThisTurn && isColorKingInCheck(casterColor)) {
+      game.load(prevFen);
+      if (window.sounds) window.sounds.play('illegal');
+      showToast('⚠️ Нельзя подставлять своего Короля под шах после хода!');
+      return;
+    }
+
+    if (deckManager && typeof deckManager.movePieceBuffs === 'function') {
+      deckManager.movePieceBuffs(fromSquare, toSquare);
+    }
+
     const activeCard = card || pendingCard || { name: 'Портал Бездны', icon: '🌀', manaCost: 4 };
     showCardPlayCinematic(activeCard, !isRemote, `${fromSquare.toUpperCase()} ➔ ${toSquare.toUpperCase()}`);
 
-    const casterColor = isRemote ? opponentColor : ((mode === 'pass') ? ((gameVariant === 'cards') ? currentTurnPlayer : (game ? game.turn() : 'w')) : myColor);
     const cost = activeCard.manaCost || 4;
     if (casterColor === 'w') {
       manaWhite.current = Math.max(0, manaWhite.current - cost);
@@ -2947,6 +3202,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const pPiece = game.get(pawnSq);
     if (!kPiece || !pPiece) return;
 
+    const casterColor = isRemote ? opponentColor : ((mode === 'pass') ? ((gameVariant === 'cards') ? currentTurnPlayer : (game ? game.turn() : 'w')) : myColor);
+    const prevFen = game.fen();
+
     game.remove(knightSq);
     game.remove(pawnSq);
     game.put(kPiece, pawnSq);
@@ -2961,8 +3219,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     game.load(game.fen());
 
+    if (!isRemote && hasMovedThisTurn && isColorKingInCheck(casterColor)) {
+      game.load(prevFen);
+      if (window.sounds) window.sounds.play('illegal');
+      showToast('⚠️ Нельзя подставлять своего Короля под шах после хода!');
+      return;
+    }
+
     const activeCard = card || pendingCard || { name: 'Обмен теней', icon: '👥', manaCost: 3 };
-    const casterColor = isRemote ? opponentColor : ((mode === 'pass') ? ((gameVariant === 'cards') ? currentTurnPlayer : (game ? game.turn() : 'w')) : myColor);
     const cost = activeCard.manaCost || 3;
     if (casterColor === 'w') {
       manaWhite.current = Math.max(0, manaWhite.current - cost);
@@ -3035,11 +3299,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const reflectDecree = deckManager.activeDecrees.splice(reflectIdx, 1)[0];
         if (window.sounds) window.sounds.play('curse_trigger');
         if (reflectDecree.owner === myColor) {
-          triggerCardDraw();
-          showToast(`🔮 Ваш «Отражающий Щит» сработал! Заклинание «${card.name}» соперника отражено, вы взяли +1 карту!`, 5000);
+          triggerCardDraw(true);
+          triggerCardDraw(true);
+          showToast(`🔮 Ваш «Отражающий Щит» сработал! Заклинание «${card.name}» соперника отражено, вы взяли +2 карты!`, 5000);
         } else {
-          if (botDeckManager) botDeckManager.drawCard();
-          showToast(`🔮 «Отражающий Щит» соперника сработал! Ваше заклинание «${card.name}» отражено, соперник взял карту!`, 5000);
+          if (botDeckManager) {
+            botDeckManager.drawCard();
+            botDeckManager.drawCard();
+          }
+          showToast(`🔮 «Отражающий Щит» соперника сработал! Ваше заклинание «${card.name}» отражено, соперник взял 2 карты!`, 5000);
         }
         renderCardsHand();
         renderActiveDecrees();
@@ -3159,9 +3427,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         case 'alchemist_gold':
           if (!isRemote) {
-            triggerCardDraw();
-            triggerCardDraw();
-            showToast('🔮 Получено 2 новые карты!');
+            const c1 = triggerCardDraw(true);
+            const c2 = triggerCardDraw(true);
+            if (c1 || c2) showToast('🔮 «Трансмутация»: получены новые карты!');
           } else if (botDeckManager) {
             botDeckManager.drawCard();
             botDeckManager.drawCard();
@@ -3264,6 +3532,9 @@ document.addEventListener('DOMContentLoaded', () => {
               if (!game.get(targetSq)) {
                 game.remove(k.square);
                 game.put(k.piece, targetSq);
+                if (deckManager && typeof deckManager.movePieceBuffs === 'function') {
+                  deckManager.movePieceBuffs(k.square, targetSq);
+                }
                 shifted++;
               }
             }
@@ -3288,9 +3559,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         case 'arcane_intellect':
           if (!isRemote) {
-            triggerCardDraw();
-            triggerCardDraw();
-            showToast('📖 «Чародейский Интеллект»: получено 2 новые карты в руку!');
+            const c1 = triggerCardDraw(true);
+            const c2 = triggerCardDraw(true);
+            if (c1 || c2) showToast('📖 «Чародейский Интеллект»: получены новые карты в руку!');
           } else if (botDeckManager) {
             botDeckManager.drawCard();
             botDeckManager.drawCard();
@@ -3312,11 +3583,18 @@ document.addEventListener('DOMContentLoaded', () => {
             copied = deckManager.deck[Math.floor(Math.random() * deckManager.deck.length)];
           }
           if (!isRemote) {
-            deckManager.hand.push({ ...copied, instanceId: 'c_' + Math.random().toString(36).substr(2, 9) });
-            renderCardsHand();
-            showToast(`👁️ «Взгляд в Разум»: скопирована карта «${copied.name}»!`);
-          } else if (botDeckManager) {
-            botDeckManager.hand.push({ ...copied, instanceId: 'c_' + Math.random().toString(36).substr(2, 9) });
+            if (deckManager.hand.length < deckManager.maxHandSize) {
+              deckManager.hand.push({ ...copied, instanceId: 'c_' + Math.random().toString(36).substr(2, 9) });
+              renderCardsHand();
+              showToast(`👁️ «Взгляд в Разум»: скопирована карта «${copied.name}»!`);
+            } else {
+              showToast('🃏 Рука заполнена (макс. 4 карты).');
+            }
+          } else {
+            if (botDeckManager && botDeckManager.hand.length < botDeckManager.maxHandSize) {
+              botDeckManager.hand.push({ ...copied, instanceId: 'c_' + Math.random().toString(36).substr(2, 9) });
+            }
+            showToast(`👁️ Соперник применил «Взгляд в Разум» и скопировал вашу карту!`);
           }
           break;
         }
@@ -3372,24 +3650,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
         case 'frostmourne':
           if (targetSquare) {
-            const p = boardUI.getPieceAt(targetSquare);
-            const targetCol = p ? p.color : (casterColor === 'w' ? 'b' : 'w');
-            deckManager.freezePiece(targetSquare, targetCol, 2, totalMovesCount, 'frostmourne');
-            if (window.sounds) window.sounds.play('freeze');
-            showToast(casterColor === myColor 
-              ? `🗡️ «Ледяная Скорбь»: фигура на ${targetSquare.toUpperCase()} скована вечным льдом на 2 хода!` 
-              : `🗡️ «Ледяная Скорбь»: ваша фигура на ${targetSquare.toUpperCase()} скована льдом на 2 хода!`);
+            const p = boardUI ? boardUI.getPieceAt(targetSquare) : game.get(targetSquare);
+            if (p && p.color === casterColor && p.type !== 'k') {
+              deckManager.addFrostmourne(targetSquare, casterColor, 2, totalMovesCount);
+              if (window.sounds) window.sounds.play('divine_shield');
+              showToast(casterColor === myColor
+                ? `🗡️ «Ледяная Скорбь»: ваша фигура на ${targetSquare.toUpperCase()} зачарована на 2 хода! Взятия заморозят врагов рядом.`
+                : `🗡️ «Ледяная Скорбь»: соперник зачаровал фигуру на ${targetSquare.toUpperCase()}!`);
+            }
           }
           break;
 
         case 'shadow_bolt':
           if (targetSquare) {
             const p = game.get(targetSquare);
-            if (p && p.color !== casterColor && p.type === 'p') {
-              game.remove(targetSquare);
-              game.load(game.fen());
-              if (window.sounds) window.sounds.play('explosion');
-              showToast(`⚡ «Теневой Разряд»: вражеская пешка на ${targetSquare.toUpperCase()} уничтожена!`);
+            if (p && p.color !== casterColor && p.type !== 'k') {
+              const rankNum = parseInt(targetSquare[1], 10);
+              const backRank = p.color === 'w' ? rankNum - 1 : rankNum + 1;
+              if (backRank >= 1 && backRank <= 8) {
+                const backSq = targetSquare[0] + backRank;
+                if (!game.get(backSq)) {
+                  game.remove(targetSquare);
+                  game.put(p, backSq);
+                  game.load(game.fen());
+                  if (deckManager && typeof deckManager.movePieceBuffs === 'function') {
+                    deckManager.movePieceBuffs(targetSquare, backSq);
+                  }
+                  if (boardUI) boardUI.lastMove = { from: targetSquare, to: backSq };
+                  if (window.sounds) window.sounds.play('explosion');
+                  showToast(`🌑 «Теневой Разряд»: фигура на ${targetSquare.toUpperCase()} отброшена назад на ${backSq.toUpperCase()}!`);
+                }
+              }
             }
           }
           break;
@@ -3399,33 +3690,46 @@ document.addEventListener('DOMContentLoaded', () => {
           deckManager.activeDecrees = deckManager.activeDecrees.filter(d => d.owner === casterColor);
           let thawed = 0;
           for (const sq in deckManager.frozenPieces) {
+            const fp = deckManager.frozenPieces[sq];
             const p = game.get(sq);
-            if (p && p.color === casterColor) {
+            if ((p && p.color === casterColor) || fp.color === casterColor) {
               delete deckManager.frozenPieces[sq];
               thawed++;
             }
           }
+          let clearedTraps = 0;
           if (deckManager.forbiddenSquares) {
             for (const sq in deckManager.forbiddenSquares) {
-              if (deckManager.forbiddenSquares[sq].owner === enemyCol) {
+              const trap = deckManager.forbiddenSquares[sq];
+              if (trap.byPlayer === enemyCol || trap.owner === enemyCol) {
                 delete deckManager.forbiddenSquares[sq];
+                clearedTraps++;
               }
             }
           }
           if (window.sounds) window.sounds.play('divine_shield');
-          showToast(`🕊️ «Слово Очищения»: все вражеские проклятия и ${thawed} заморозок развеяны!`);
+          showToast(`🕊️ «Слово Очищения»: вражеские указы, ловушки (${clearedTraps}) и заморозки (${thawed}) развеяны!`);
           break;
         }
 
         case 'arrow_volley':
           if (targetSquare) {
-            const p = game.get(targetSquare);
-            if (p && p.color !== casterColor && p.type === 'p') {
-              game.remove(targetSquare);
-              game.load(game.fen());
-              if (window.sounds) window.sounds.play('card_play');
-              showToast(`🏹 «Шквал Стрел»: пешка противника на ${targetSquare.toUpperCase()} сражена стрелами!`);
+            const rankNum = parseInt(targetSquare[1], 10);
+            const enemyCol = casterColor === 'w' ? 'b' : 'w';
+            let frozenPawns = 0;
+            const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+            for (const f of files) {
+              const sq = f + rankNum;
+              const p = game.get(sq);
+              if (p && p.color === enemyCol && p.type === 'p') {
+                deckManager.freezePiece(sq, enemyCol, 1, totalMovesCount, 'arrow_volley');
+                frozenPawns++;
+              }
             }
+            if (window.sounds) window.sounds.play('freeze');
+            showToast(frozenPawns > 0
+              ? `🏹 «Шквал Стрел»: заморожено ${frozenPawns} пеш. врага на ${rankNum}-й горизонтали!`
+              : `🏹 «Шквал Стрел» обрушился на ${rankNum}-ю горизонталь!`);
           }
           break;
 
@@ -3493,13 +3797,13 @@ document.addEventListener('DOMContentLoaded', () => {
               const p = b[r][c];
               if (p && p.color === casterColor && p.type === 'p') {
                 const sq = String.fromCharCode(97 + c) + (8 - r);
-                deckManager.addDivineShield(sq, casterColor, 2, totalMovesCount);
+                deckManager.addIronGuard(sq, casterColor, 2, totalMovesCount);
                 shielded++;
               }
             }
           }
           if (window.sounds) window.sounds.play('divine_shield');
-          showToast(`🛡️ «Стена Щитов»: все союзные пешки (${shielded}) защищены Божественным Щитом на 2 хода!`);
+          showToast(`🛡️ «Стена Щитов»: все союзные пешки (${shielded}) получили иммунитет ко льду на 2 хода!`);
           break;
         }
 
@@ -3511,8 +3815,8 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           updateTimerDisplay();
           if (!isRemote) {
-            triggerCardDraw();
-            triggerCardDraw();
+            triggerCardDraw(true);
+            triggerCardDraw(true);
           } else if (botDeckManager) {
             botDeckManager.drawCard();
             botDeckManager.drawCard();
@@ -3525,26 +3829,33 @@ document.addEventListener('DOMContentLoaded', () => {
         case 'earthquake': {
           let shiftedPawns = 0;
           const b = game.board();
+          const toShift = [];
           for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
               const p = b[r][c];
               if (p && p.type === 'p') {
                 const currentSq = String.fromCharCode(97 + c) + (8 - r);
                 const forwardRank = p.color === 'w' ? (8 - r) + 1 : (8 - r) - 1;
-                const forwardSq = String.fromCharCode(97 + c) + forwardRank;
-                if (game.get(forwardSq)) {
-                  if (c > 0) {
+                if (forwardRank >= 1 && forwardRank <= 8) {
+                  const forwardSq = String.fromCharCode(97 + c) + forwardRank;
+                  if (game.get(forwardSq) && c > 0) {
                     const leftSq = String.fromCharCode(97 + c - 1) + (8 - r);
-                    if (!game.get(leftSq)) {
-                      game.remove(currentSq);
-                      game.put(p, leftSq);
-                      shiftedPawns++;
-                    }
+                    toShift.push({ currentSq, leftSq, piece: p });
                   }
                 }
               }
             }
           }
+          toShift.forEach(item => {
+            if (!game.get(item.leftSq)) {
+              game.remove(item.currentSq);
+              game.put(item.piece, item.leftSq);
+              if (deckManager && typeof deckManager.movePieceBuffs === 'function') {
+                deckManager.movePieceBuffs(item.currentSq, item.leftSq);
+              }
+              shiftedPawns++;
+            }
+          });
           if (shiftedPawns > 0) {
             game.load(game.fen());
             if (window.sounds) window.sounds.play('thunder');
@@ -3565,16 +3876,20 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!stolen) {
               stolen = deckManager.deck[Math.floor(Math.random() * deckManager.deck.length)];
             }
-            deckManager.hand.push({ ...stolen, instanceId: 'c_' + Math.random().toString(36).substr(2, 9) });
-            renderCardsHand();
-            showToast(`📖 «Похищение Магии»: вы украли карту «${stolen.name}» из руки противника!`);
+            if (deckManager.hand.length < deckManager.maxHandSize) {
+              deckManager.hand.push({ ...stolen, instanceId: 'c_' + Math.random().toString(36).substr(2, 9) });
+              renderCardsHand();
+              showToast(`📖 «Похищение Магии»: вы украли карту «${stolen.name}» из руки противника!`);
+            } else {
+              showToast('🃏 Рука заполнена (макс. 4 карты).');
+            }
           } else {
             if (deckManager.hand.length > 0) {
               const idx = Math.floor(Math.random() * deckManager.hand.length);
               stolen = deckManager.hand.splice(idx, 1)[0];
               renderCardsHand();
             }
-            if (botDeckManager && stolen) {
+            if (botDeckManager && stolen && botDeckManager.hand.length < botDeckManager.maxHandSize) {
               botDeckManager.hand.push({ ...stolen, instanceId: 'c_' + Math.random().toString(36).substr(2, 9) });
             }
             showToast(`⚠️ «Похищение Магии»: противник украл карту «${stolen ? stolen.name : 'заклинание'}» из вашей руки!`);
@@ -3746,9 +4061,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      // 8. Ice Barrier
+      // 8. Ice Barrier (1-shot secret: freezes checking attacker)
       if (d.id === 'ice_barrier' && game.in_check()) {
         deckManager.freezePiece(moveResult.to, movedColor, 1, ply, 'ice_barrier');
+        d.duration = 0;
+        d.state = EFFECT_STATE.EXPIRED;
         if (window.sounds) {
           window.sounds.play('curse_trigger');
           setTimeout(() => window.sounds.play('freeze'), 150);
@@ -3782,6 +4099,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     });
+
+    // Clean up any consumed 1-shot secrets immediately
+    deckManager.activeDecrees = deckManager.activeDecrees.filter(d => d.duration > 0 && d.state !== EFFECT_STATE.EXPIRED);
+
+    // Check Frostmourne capture aura (freezes adjacent enemy pieces)
+    if (moveResult.captured && deckManager.hasFrostmourne && deckManager.hasFrostmourne(moveResult.from)) {
+      const targetFile = moveResult.to.charCodeAt(0) - 97;
+      const targetRank = parseInt(moveResult.to[1], 10);
+      let frozenAdj = 0;
+      for (let df = -1; df <= 1; df++) {
+        for (let dr = -1; dr <= 1; dr++) {
+          const f = targetFile + df;
+          const r = targetRank + dr;
+          if (f >= 0 && f < 8 && r >= 1 && r <= 8) {
+            const adjSq = String.fromCharCode(97 + f) + r;
+            if (adjSq === moveResult.to) continue;
+            const adjPiece = game.get(adjSq);
+            if (adjPiece && adjPiece.color === opponent && adjPiece.type !== 'k') {
+              deckManager.freezePiece(adjSq, opponent, 1, ply, 'frostmourne');
+              frozenAdj++;
+            }
+          }
+        }
+      }
+      if (frozenAdj > 0) {
+        if (window.sounds) window.sounds.play('freeze');
+        showToast(`🗡️ «Ледяная Скорбь» заморозила ${frozenAdj} соседних фигур вокруг ${moveResult.to.toUpperCase()}!`);
+      }
+    }
 
     // Check Fire Trail burn
     if (deckManager.hasFireTrail && deckManager.hasFireTrail(moveResult.to)) {
@@ -3823,8 +4169,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Check King's Shield retaliation if move delivered check
-    if (game.in_check()) {
+    // Check King's Shield immunity if pawn or knight delivered check
+    if (game.in_check() && (moveResult.piece === 'p' || moveResult.piece === 'n')) {
       const kingColor = game.turn();
       if (deckManager.kingsShield && deckManager.kingsShield[kingColor] > 0) {
         deckManager.freezePiece(moveResult.to, movedColor, 1, ply, 'kings_shield');
@@ -3832,7 +4178,7 @@ document.addEventListener('DOMContentLoaded', () => {
           window.sounds.play('curse_trigger');
           setTimeout(() => window.sounds.play('freeze'), 150);
         }
-        showToast(`✨ «Аура Стойкости»: Король защищён! Атаковавшая фигура на ${moveResult.to} застыла во льду!`, 4000);
+        showToast(`✨ «Аура Стойкости»: Король защищён от шаха лёгкой фигуры! Нападавший на ${moveResult.to.toUpperCase()} застыл во льду!`, 4000);
       }
     }
   }
@@ -4093,7 +4439,26 @@ document.addEventListener('DOMContentLoaded', () => {
         break;
       }
 
-      case 'frostmourne':
+      case 'frostmourne': {
+        const b = game.board();
+        let targetSq = null;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const p = b[r][c];
+            if (p && p.color === botColor && (p.type === 'q' || p.type === 'r' || p.type === 'n' || p.type === 'b')) {
+              targetSq = String.fromCharCode(97 + c) + (8 - r);
+              break;
+            }
+          }
+          if (targetSq) break;
+        }
+        if (targetSq) {
+          botDeckManager.removeCard(card.instanceId);
+          applyCardEffect(card, targetSq, true);
+        }
+        break;
+      }
+
       case 'chain_lightning': {
         const b = game.board();
         let targetSq = null;
@@ -4114,16 +4479,22 @@ document.addEventListener('DOMContentLoaded', () => {
         break;
       }
 
-      case 'shadow_bolt':
-      case 'arrow_volley': {
+      case 'shadow_bolt': {
         const b = game.board();
         let targetSq = null;
         for (let r = 0; r < 8; r++) {
           for (let c = 0; c < 8; c++) {
             const p = b[r][c];
-            if (p && p.color === humanColor && p.type === 'p') {
-              targetSq = String.fromCharCode(97 + c) + (8 - r);
-              break;
+            if (p && p.color === humanColor && p.type !== 'k') {
+              const rank = 8 - r;
+              const backRank = humanColor === 'w' ? rank - 1 : rank + 1;
+              if (backRank >= 1 && backRank <= 8) {
+                const backSq = String.fromCharCode(97 + c) + backRank;
+                if (!game.get(backSq)) {
+                  targetSq = String.fromCharCode(97 + c) + rank;
+                  break;
+                }
+              }
             }
           }
           if (targetSq) break;
@@ -4135,23 +4506,26 @@ document.addEventListener('DOMContentLoaded', () => {
         break;
       }
 
-      case 'healing_prayer': {
-        const b = game.board();
-        let targetSq = null;
-        for (let r = 0; r < 8; r++) {
-          for (let c = 0; c < 8; c++) {
-            const p = b[r][c];
-            if (p && p.color === botColor && p.type !== 'k') {
-              targetSq = String.fromCharCode(97 + c) + (8 - r);
-              break;
-            }
-          }
-          if (targetSq) break;
-        }
+      case 'arrow_volley': {
+        let countR4 = 0, countR5 = 0;
+        const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+        files.forEach(f => {
+          const p4 = game.get(f + '4');
+          if (p4 && p4.color === humanColor && p4.type === 'p') countR4++;
+          const p5 = game.get(f + '5');
+          if (p5 && p5.color === humanColor && p5.type === 'p') countR5++;
+        });
+        const targetSq = countR5 > countR4 ? 'e5' : (countR4 > 0 ? 'e4' : null);
         if (targetSq) {
           botDeckManager.removeCard(card.instanceId);
           applyCardEffect(card, targetSq, true);
         }
+        break;
+      }
+
+      case 'healing_prayer': {
+        botDeckManager.removeCard(card.instanceId);
+        applyCardEffect(card, null, true);
         break;
       }
 
@@ -4230,6 +4604,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check decree penalties on moved player
     checkDecreePenalties(moveResult, movedColor, totalMovesCount);
+
+    // Migrate surviving piece buffs (shield, poison, polymorph, frostmourne) from old square to destination
+    if (gameVariant === 'cards' && deckManager && typeof deckManager.movePieceBuffs === 'function') {
+      const pieceAfter = game.get(moveResult.to);
+      if (pieceAfter && pieceAfter.color === movedColor) {
+        deckManager.movePieceBuffs(moveResult.from, moveResult.to);
+      }
+      if (boardUI) boardUI.render();
+    }
 
     // Play move or capture sound
     if (moveResult.captured) {
@@ -4335,9 +4718,23 @@ document.addEventListener('DOMContentLoaded', () => {
         deckManager.turnState.onMoveExecuted(movedColor, totalMovesCount);
       }
 
+      if (deckManager) {
+        if (deckManager.frozenPieces && deckManager.frozenPieces[res.to]) delete deckManager.frozenPieces[res.to];
+        if (deckManager.divineShields && deckManager.divineShields[res.to]) delete deckManager.divineShields[res.to];
+        if (deckManager.ironGuards && deckManager.ironGuards[res.to]) delete deckManager.ironGuards[res.to];
+        if (deckManager.polymorphedPieces && deckManager.polymorphedPieces[res.to]) delete deckManager.polymorphedPieces[res.to];
+        if (deckManager.frostmournePieces && deckManager.frostmournePieces[res.to]) delete deckManager.frostmournePieces[res.to];
+      }
+
       checkDecreePenalties(res, movedColor, totalMovesCount);
 
       if (gameVariant === 'cards') {
+        if (deckManager && typeof deckManager.movePieceBuffs === 'function') {
+          const pieceAfter = game.get(res.to);
+          if (pieceAfter && pieceAfter.color === movedColor) {
+            deckManager.movePieceBuffs(res.from, res.to);
+          }
+        }
         if (data.timeWhite !== undefined) timerWhite = data.timeWhite;
         if (data.timeBlack !== undefined) timerBlack = data.timeBlack;
         updateTimerDisplay();
@@ -4801,9 +5198,9 @@ document.addEventListener('DOMContentLoaded', () => {
     appendChatMessage(data.sender, data.text);
   });
 
-  network.on('drawOffer', () => {
+  network.on('drawOffer', async () => {
     window.sounds.play('notify');
-    if (confirm('Соперник предлагает ничью. Согласиться?')) {
+    if (await showAppConfirm('Ничья', 'Соперник предлагает ничью. Согласиться?', 'Согласиться')) {
       network.sendDrawAccept();
       endGame('Ничья!', 'Игроки согласились на ничью.');
     } else {
@@ -4823,8 +5220,8 @@ document.addEventListener('DOMContentLoaded', () => {
     endGame('Победа!', 'Соперник сдался.');
   });
 
-  network.on('rematchOffer', () => {
-    if (confirm('Соперник предлагает реванш! Сыграть снова?')) {
+  network.on('rematchOffer', async () => {
+    if (await showAppConfirm('Реванш', 'Соперник предлагает реванш! Сыграть снова?', 'Играть')) {
       const newColor = myColor === 'w' ? 'b' : 'w';
       network.sendRematchAccept({ time: timeInitial, hostSide: newColor, guestSide: myColor });
       startNewGame({ time: timeInitial, myColor: newColor });
@@ -4905,10 +5302,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --- Game Controls & Menu Handlers ---
-  function handleResign() {
+  async function handleResign() {
     toggleGameMenu(true);
     if (game.game_over()) return;
-    if (confirm('Вы уверены, что хотите сдаться?')) {
+    if (await showAppConfirm('Сдаться', 'Вы уверены, что хотите сдаться?', 'Сдаться', true)) {
       if (mode === 'online') network.sendResign(myColor);
       endGame('Поражение', 'Вы сдались.');
     }
@@ -4939,10 +5336,10 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast(isMuted ? 'Звук выключен' : 'Звук включен');
   }
 
-  function handleLeaveGame() {
+  async function handleLeaveGame() {
     toggleGameMenu(true);
     const isLiveOnline = (mode === 'online' && !gameEnded && network && network.isConnected());
-    if (!isLiveOnline || confirm('Покинуть онлайн-партию и вернуться в главное меню?')) {
+    if (!isLiveOnline || await showAppConfirm('Выйти в лобби', 'Покинуть онлайн-партию и вернуться в главное меню?', 'Выйти', true)) {
       if (isLiveOnline) {
         try { network.sendResign(myColor); } catch(e){}
       }
@@ -5143,10 +5540,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Create new custom deck
   if (btnCreateNewDeck) {
-    btnCreateNewDeck.addEventListener('click', () => {
+    btnCreateNewDeck.addEventListener('click', async () => {
       if (typeof window.DeckStorage === 'undefined') return;
       const count = window.DeckStorage.getAllDecks().filter(d => !d.isDefault).length + 1;
-      const name = prompt('Введите название для новой колоды:', `Моя колода #${count}`);
+      const name = await showAppPrompt('Введите название для новой колоды:', `Моя колода #${count}`, 'Создать');
       if (name === null) return;
       const cleanName = name.trim() || `Моя колода #${count}`;
       const newDeck = window.DeckStorage.createDeck(cleanName, currentEditingDeckId);
@@ -5159,14 +5556,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Rename deck
   if (btnRenameDeck) {
-    btnRenameDeck.addEventListener('click', () => {
+    btnRenameDeck.addEventListener('click', async () => {
       const deck = getCurrentEditingDeck();
       if (!deck) return;
       if (deck.isDefault) {
         showToast('⚠️ Стандартные пресеты нельзя переименовать. Создайте свою копию кнопкой «➕ Новая»!');
         return;
       }
-      const newName = prompt('Введите новое название колоды:', deck.name);
+      const newName = await showAppPrompt('Введите новое название колоды:', deck.name, 'Сохранить');
       if (newName && newName.trim()) {
         deck.name = newName.trim();
         window.DeckStorage.saveDeck(deck);
@@ -5191,10 +5588,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Delete custom deck
   if (btnDeleteDeck) {
-    btnDeleteDeck.addEventListener('click', () => {
+    btnDeleteDeck.addEventListener('click', async () => {
       const deck = getCurrentEditingDeck();
       if (!deck || deck.isDefault || typeof window.DeckStorage === 'undefined') return;
-      if (confirm(`Удалить колоду «${deck.name}»? Это действие нельзя отменить.`)) {
+      if (await showAppConfirm('Удалить колоду', `Удалить колоду «${deck.name}»? Это действие нельзя отменить.`, 'Удалить', true)) {
         window.DeckStorage.deleteDeck(deck.id);
         currentEditingDeckId = window.DeckStorage.getActiveDeckId();
         showToast('🗑️ Пользовательская колода удалена.');
@@ -5230,7 +5627,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Clear deck
   if (btnClearDeck) {
-    btnClearDeck.addEventListener('click', () => {
+    btnClearDeck.addEventListener('click', async () => {
       const deck = getCurrentEditingDeck();
       if (!deck) return;
       if (deck.isDefault) {
@@ -5240,7 +5637,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnClearDeck.click();
         return;
       }
-      if (confirm('Очистить все карты из этой колоды?')) {
+      if (await showAppConfirm('Очистить колоду', 'Очистить все карты из этой колоды?', 'Очистить', true)) {
         deck.cards = [];
         window.DeckStorage.saveDeck(deck);
         showToast('🧹 Колода очищена. Теперь выберите свои карты!');
@@ -5620,5 +6017,10 @@ document.addEventListener('DOMContentLoaded', () => {
     openDeckBuilderModal();
     const btnDeckSelect = document.getElementById('btn-hs-deck-select');
     if (btnDeckSelect) btnDeckSelect.click();
+  }
+
+  // Register Android / PWA Service Worker (works over HTTPS or localhost)
+  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 });

@@ -1,0 +1,27 @@
+{
+  "name": "Шахматы Нова — Карточные и Классические",
+  "short_name": "Шахматы Нова",
+  "description": "Онлайн и оффлайн шахматы с колодами заклинаний в стиле Hearthstone, игрой против ИИ и с друзьями.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#161512",
+  "theme_color": "#161512",
+  "lang": "ru",
+  "categories": ["games", "board", "strategy"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
