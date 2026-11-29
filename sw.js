@@ -1,20 +1,20 @@
-const CACHE_NAME = 'chess-nova-v2.9.7';
+const CACHE_NAME = 'chess-nova-v2.9.8';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=2.9.7',
-  './js/logger.js?v=2.9.7',
-  './js/chess.js?v=2.9.7',
-  './js/peerjs.min.js?v=2.9.7',
-  './js/pieces.js?v=2.9.7',
-  './js/sounds.js?v=2.9.7',
-  './js/cards.js?v=2.9.7',
-  './js/decks.js?v=2.9.7',
-  './js/bot.js?v=2.9.7',
-  './js/network.js?v=2.9.7',
-  './js/board.js?v=2.9.7',
-  './js/app.js?v=2.9.7',
+  './css/style.css?v=2.9.8',
+  './js/logger.js?v=2.9.8',
+  './js/chess.js?v=2.9.8',
+  './js/peerjs.min.js?v=2.9.8',
+  './js/pieces.js?v=2.9.8',
+  './js/sounds.js?v=2.9.8',
+  './js/cards.js?v=2.9.8',
+  './js/decks.js?v=2.9.8',
+  './js/bot.js?v=2.9.8',
+  './js/network.js?v=2.9.8',
+  './js/board.js?v=2.9.8',
+  './js/app.js?v=2.9.8',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png'
 ];

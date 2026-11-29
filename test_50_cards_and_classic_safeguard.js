@@ -68,11 +68,17 @@ assert.strictEqual(deck.hasFireTrail('d4'), true);
 deck.turnState.onTurnStart('b', 1);
 deck.turnState.onMoveExecuted('b', 2);
 deck.tickTurn('b', 2, game);
+assert.strictEqual(deck.hasFireTrail('d4'), true);
 
 deck.turnState.onTurnStart('w', 2);
 deck.turnState.onMoveExecuted('w', 3);
 deck.tickTurn('w', 3, game);
-// After 2 white turns, fire trail expires
+assert.strictEqual(deck.hasFireTrail('d4'), true);
+
+deck.turnState.onTurnStart('b', 3);
+deck.turnState.onMoveExecuted('b', 4);
+deck.tickTurn('b', 4, game);
+// After 2 opponent turns (Black 1 & Black 2), fire trail expires
 assert.strictEqual(deck.hasFireTrail('d4'), false);
 console.log('✅ Fire trail turn decrement & expiration verified.');
 

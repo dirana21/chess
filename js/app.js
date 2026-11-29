@@ -2102,8 +2102,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const justMovedColor = (gameVariant === 'cards') ? currentTurnPlayer : game.turn();
     const nextColor = justMovedColor === 'w' ? 'b' : 'w';
 
-    // If player didn't make a chess piece move, pass the turn in FEN
+    // If player didn't make a chess piece move, check pending Doomsday & pass the turn in FEN
     if (!hasMovedThisTurn) {
+      if (gameVariant === 'cards' && deckManager) {
+        const oppDoom = deckManager.activeDecrees.find(d => d.id === 'doomsday' && d.owner !== justMovedColor && d.duration <= 1);
+        if (oppDoom) {
+          vaporizeDoomsdayPawn(justMovedColor);
+        }
+      }
       const parts = game.fen().split(' ');
       parts[1] = nextColor;
       parts[3] = '-';
@@ -2130,7 +2136,12 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCardsHand();
     renderActiveDecrees();
     updateTimerDisplay();
-    if (boardUI) boardUI.render();
+    updateCapturedPieces();
+    if (boardUI) {
+      boardUI.selectedSquare = null;
+      boardUI.legalMoves = [];
+      boardUI.render();
+    }
 
     if (mode === 'online') {
       network.sendEndTurn(justMovedColor, game.fen());
@@ -2242,7 +2253,12 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCardsHand();
     renderActiveDecrees();
     updateTimerDisplay();
-    if (boardUI) boardUI.render();
+    updateCapturedPieces();
+    if (boardUI) {
+      boardUI.selectedSquare = null;
+      boardUI.legalMoves = [];
+      boardUI.render();
+    }
 
     if (game.game_over()) {
       checkGameOver();
@@ -3261,6 +3277,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     boardUI.lastMove = { from: knightSq, to: pawnSq };
+    if (deckManager && typeof deckManager.swapPieceBuffs === 'function') {
+      deckManager.swapPieceBuffs(knightSq, pawnSq);
+      if (isPawnOnBackRank && deckManager.deadlyPoisons && deckManager.deadlyPoisons[knightSq]) {
+        delete deckManager.deadlyPoisons[knightSq];
+      }
+    }
     renderCardsHand();
     if (boardUI) boardUI.render();
   }
@@ -3335,6 +3357,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (card.type === 'decree') {
       deckManager.addDecree(card, casterColor, totalMovesCount);
       if (card.id === 'forbidden_square' && targetSquare) {
+        const addedDecree = deckManager.activeDecrees[deckManager.activeDecrees.length - 1];
+        if (addedDecree) addedDecree.targetSquare = targetSquare;
         deckManager.setForbiddenSquare(targetSquare, casterColor, card.duration || 3, totalMovesCount);
         if (casterColor === myColor) {
           showToast(`☠️ Вы установили «Чёрную Метку» на клетку ${targetSquare.toUpperCase()}! Любой враг застынет во льду.`);
@@ -3382,7 +3406,8 @@ document.addEventListener('DOMContentLoaded', () => {
             deckManager.setSmokeArea(
               [fileChar + rankNum, nextFile + rankNum, fileChar + nextRank, nextFile + nextRank],
               2,
-              totalMovesCount
+              totalMovesCount,
+              casterColor
             );
             showToast(`🌫️ Туман окутал клетки ${fileChar + rankNum}–${nextFile + nextRank}! Взятия запрещены!`);
           }
@@ -3652,7 +3677,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (targetSquare) {
             const p = boardUI ? boardUI.getPieceAt(targetSquare) : game.get(targetSquare);
             if (p && p.color === casterColor && p.type !== 'k') {
-              deckManager.addFrostmourne(targetSquare, casterColor, 2, totalMovesCount);
+              const casterAlreadyMoved = isRemote ? (game.turn() !== casterColor) : hasMovedThisTurn;
+              deckManager.addFrostmourne(targetSquare, casterColor, 2, totalMovesCount, casterAlreadyMoved);
               if (window.sounds) window.sounds.play('divine_shield');
               showToast(casterColor === myColor
                 ? `🗡️ «Ледяная Скорбь»: ваша фигура на ${targetSquare.toUpperCase()} зачарована на 2 хода! Взятия заморозят врагов рядом.`
@@ -3949,6 +3975,28 @@ document.addEventListener('DOMContentLoaded', () => {
     if (boardUI) boardUI.render();
   }
 
+  function vaporizeDoomsdayPawn(victimColor) {
+    const b = game.board();
+    let targetPawnSq = null;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = b[r][c];
+        if (p && p.color === victimColor && p.type === 'p') {
+          targetPawnSq = String.fromCharCode(97 + c) + (8 - r);
+          break;
+        }
+      }
+      if (targetPawnSq) break;
+    }
+    if (targetPawnSq) {
+      game.remove(targetPawnSq);
+      game.load(game.fen());
+      if (deckManager) deckManager.syncWithBoard(game);
+      if (window.sounds) window.sounds.play('explosion');
+      showToast(`⏳ «Судный День» настал: за пассивность пешка на ${targetPawnSq.toUpperCase()} стёрта в порошок!`, 6000);
+    }
+  }
+
   function checkDecreePenalties(moveResult, movedColor, currentPly = null) {
     if (gameVariant !== 'cards') return;
     const ply = (currentPly !== null && currentPly !== undefined) ? currentPly : totalMovesCount;
@@ -4078,24 +4126,18 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // 9. Doomsday
-      if (d.id === 'doomsday' && !moveResult.captured && d.duration <= 1) {
-        const b = game.board();
-        let targetPawnSq = null;
-        for (let r = 0; r < 8; r++) {
-          for (let c = 0; c < 8; c++) {
-            const p = b[r][c];
-            if (p && p.color === movedColor && p.type === 'p') {
-              targetPawnSq = String.fromCharCode(97 + c) + (8 - r);
-              break;
-            }
-          }
-          if (targetPawnSq) break;
-        }
-        if (targetPawnSq) {
-          game.remove(targetPawnSq);
-          game.load(game.fen());
-          if (window.sounds) window.sounds.play('explosion');
-          showToast(`⏳ «Судный День» настал: за пассивность пешка на ${targetPawnSq.toUpperCase()} стёрта в порошок!`, 6000);
+      if (d.id === 'doomsday') {
+        if (moveResult.captured) {
+          d.duration = 0;
+          d.state = EFFECT_STATE.EXPIRED;
+          showToast(
+            movedColor === myColor
+              ? '⏳ «Судный День» предотвращён: вы совершили взятие!'
+              : '⏳ Соперник совершил взятие и предотвратил ваш «Судный День»!',
+            4500
+          );
+        } else if (d.duration <= 1) {
+          vaporizeDoomsdayPawn(movedColor);
         }
       }
     });
@@ -4135,6 +4177,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (ft && ft.color !== movedColor && moveResult.piece !== 'k') {
         game.remove(moveResult.to);
         game.load(game.fen());
+        deckManager.syncWithBoard(game);
         if (window.sounds) window.sounds.play('explosion');
         if (movedColor === myColor) {
           showToast(`🔥 «Огненный След»: ваша фигура на ${moveResult.to.toUpperCase()} сгорела дотла в бушующем пламени!`, 5000);
@@ -4149,6 +4192,7 @@ document.addEventListener('DOMContentLoaded', () => {
       game.remove(moveResult.to);
       game.load(game.fen());
       delete deckManager.deadlyPoisons[moveResult.to];
+      deckManager.syncWithBoard(game);
       if (window.sounds) window.sounds.play('curse_trigger');
       if (movedColor === myColor) {
         showToast(`🧪 «Смертельный Яд»: ваша нападавшая фигура на ${moveResult.to.toUpperCase()} погибла от яда взятой пешки!`, 5000);
@@ -4157,10 +4201,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Check forbidden square trigger
-    if (deckManager.forbiddenSquares[moveResult.to]) {
+    // Check forbidden square trigger (only enemy pieces trigger the trap)
+    const trap = deckManager.forbiddenSquares[moveResult.to];
+    if (trap && trap.byPlayer !== movedColor) {
       deckManager.freezePiece(moveResult.to, movedColor, 1, ply, 'forbidden_square');
       delete deckManager.forbiddenSquares[moveResult.to];
+      const dIdx = deckManager.activeDecrees.findIndex(
+        dec => dec.id === 'forbidden_square' && dec.owner === trap.byPlayer && (!dec.targetSquare || dec.targetSquare === moveResult.to)
+      );
+      if (dIdx !== -1) deckManager.activeDecrees.splice(dIdx, 1);
       if (window.sounds) window.sounds.play('freeze');
       if (movedColor === myColor) {
         showToast(`☠️ «Чёрная Метка»: ваша фигура наступила на проклятую клетку ${moveResult.to.toUpperCase()} и заморожена!`, 4500);
@@ -5177,6 +5226,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   network.on('endTurn', (data) => {
     if (gameVariant !== 'cards') return;
+    if (game.turn() === opponentColor) {
+      totalMovesCount++;
+    }
     if (data && data.fen && game.fen() !== data.fen) {
       game.load(data.fen);
     }
@@ -5190,7 +5242,12 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCardsHand();
     renderActiveDecrees();
     updateTimerDisplay();
-    if (boardUI) boardUI.render();
+    updateCapturedPieces();
+    if (boardUI) {
+      boardUI.selectedSquare = null;
+      boardUI.legalMoves = [];
+      boardUI.render();
+    }
   });
 
   network.on('chat', (data) => {

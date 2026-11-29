@@ -1021,11 +1021,12 @@ class CardDeckManager {
     };
   }
 
-  setSmokeArea(squares, turns = 2, currentPly = null) {
+  setSmokeArea(squares, turns = 2, currentPly = null, owner = null) {
     const ply = (currentPly !== null && currentPly !== undefined) ? currentPly : this.currentPly;
     this.smokeArea = {
       squares: squares,
       turns: turns,
+      owner: owner,
       createdPly: ply,
       state: EFFECT_STATE.APPLIED
     };
@@ -1035,6 +1036,7 @@ class CardDeckManager {
     const ply = (currentPly !== null && currentPly !== undefined) ? currentPly : this.currentPly;
     this.kingsShield[color] = turns;
     this.kingsShieldData[color] = {
+      owner: color,
       turns: turns,
       createdPly: ply,
       state: EFFECT_STATE.APPLIED
@@ -1122,13 +1124,14 @@ class CardDeckManager {
     return ft.turns > 0 && ft.state !== EFFECT_STATE.EXPIRED;
   }
 
-  addFrostmourne(square, color, turns = 2, currentPly = null) {
+  addFrostmourne(square, color, turns = 2, currentPly = null, skipFirstOwnerTick = false) {
     const ply = (currentPly !== null && currentPly !== undefined) ? currentPly : this.currentPly;
     this.frostmournePieces[square] = {
       square: square,
       color: color,
       turns: turns,
       createdPly: ply,
+      skipFirstOwnerTick: !!skipFirstOwnerTick,
       state: EFFECT_STATE.APPLIED
     };
   }
@@ -1156,6 +1159,25 @@ class CardDeckManager {
         entry.square = toSq;
         map[toSq] = entry;
       }
+    });
+  }
+
+  swapPieceBuffs(sqA, sqB) {
+    if (!sqA || !sqB || sqA === sqB) return;
+    const maps = [
+      this.divineShields,
+      this.ironGuards,
+      this.deadlyPoisons,
+      this.polymorphedPieces,
+      this.frostmournePieces,
+      this.frozenPieces
+    ];
+    maps.forEach(map => {
+      if (!map) return;
+      const a = map[sqA];
+      const b = map[sqB];
+      if (a) { a.square = sqB; map[sqB] = a; } else { delete map[sqB]; }
+      if (b) { b.square = sqA; map[sqA] = b; } else { delete map[sqA]; }
     });
   }
 
@@ -1272,9 +1294,21 @@ class CardDeckManager {
       }
     }
 
-    // 4. Decrement Smoke Screen
+    // 4. Decrement Smoke Screen (ticks on opponent's turn when owner is known, or after createdPly fallback)
     if (this.smokeArea) {
-      if (this.smokeArea.createdPly === ply) {
+      if (this.smokeArea.owner) {
+        if (this.smokeArea.owner !== justMovedColor) {
+          this.smokeArea.state = EFFECT_STATE.TICKING;
+          this.smokeArea.turns--;
+          if (this.smokeArea.turns <= 0) {
+            this.smokeArea = null;
+          } else {
+            this.smokeArea.state = EFFECT_STATE.ACTIVE;
+          }
+        } else {
+          this.smokeArea.state = EFFECT_STATE.ACTIVE;
+        }
+      } else if (this.smokeArea.createdPly === ply) {
         this.smokeArea.state = EFFECT_STATE.ACTIVE;
       } else {
         this.smokeArea.turns--;
@@ -1284,77 +1318,82 @@ class CardDeckManager {
       }
     }
 
-    // 5. Decrement King's Shield
-    if (this.kingsShield[justMovedColor] > 0) {
-      const data = this.kingsShieldData[justMovedColor];
-      if (data && data.createdPly === ply) {
-        data.state = EFFECT_STATE.ACTIVE;
-      } else {
-        this.kingsShield[justMovedColor]--;
-        if (data) data.turns = this.kingsShield[justMovedColor];
-        if (this.kingsShield[justMovedColor] <= 0 && data) {
-          data.state = EFFECT_STATE.EXPIRED;
+    // 5. Decrement King's Shield (protects against opponent checks for N opponent turns)
+    for (const col of ['w', 'b']) {
+      if (col !== justMovedColor && this.kingsShield[col] > 0) {
+        const data = this.kingsShieldData[col];
+        this.kingsShield[col]--;
+        if (data) data.turns = this.kingsShield[col];
+        if (this.kingsShield[col] <= 0) {
+          this.kingsShield[col] = 0;
+          if (data) data.state = EFFECT_STATE.EXPIRED;
+        } else if (data) {
+          data.state = EFFECT_STATE.ACTIVE;
         }
       }
     }
 
-    // 6. Decrement Divine Shields
+    // 6. Decrement Divine Shields (protects against opponent captures for N opponent turns)
     for (const sq in this.divineShields) {
       const ds = this.divineShields[sq];
-      if (ds.color === justMovedColor) {
-        if (ds.createdPly === ply) {
-          ds.state = EFFECT_STATE.ACTIVE;
+      if (ds.color !== justMovedColor) {
+        ds.state = EFFECT_STATE.TICKING;
+        ds.turns--;
+        if (ds.turns <= 0) {
+          delete this.divineShields[sq];
         } else {
-          ds.turns--;
-          if (ds.turns <= 0) {
-            delete this.divineShields[sq];
-          }
+          ds.state = EFFECT_STATE.ACTIVE;
         }
+      } else {
+        ds.state = EFFECT_STATE.ACTIVE;
       }
     }
 
-    // 7. Decrement Iron Guards
+    // 7. Decrement Iron Guards (freeze immunity across N full opponent turns)
     for (const sq in this.ironGuards) {
       const ig = this.ironGuards[sq];
-      if (ig.color === justMovedColor) {
-        if (ig.createdPly === ply) {
-          ig.state = EFFECT_STATE.ACTIVE;
+      if (ig.color !== justMovedColor) {
+        ig.state = EFFECT_STATE.TICKING;
+        ig.turns--;
+        if (ig.turns <= 0) {
+          delete this.ironGuards[sq];
         } else {
-          ig.turns--;
-          if (ig.turns <= 0) {
-            delete this.ironGuards[sq];
-          }
+          ig.state = EFFECT_STATE.ACTIVE;
         }
+      } else {
+        ig.state = EFFECT_STATE.ACTIVE;
       }
     }
 
-    // 8. Decrement Deadly Poisons
+    // 8. Decrement Deadly Poisons (retaliation active for N opponent turns)
     for (const sq in this.deadlyPoisons) {
       const dp = this.deadlyPoisons[sq];
-      if (dp.color === justMovedColor) {
-        if (dp.createdPly === ply) {
-          dp.state = EFFECT_STATE.ACTIVE;
+      if (dp.color !== justMovedColor) {
+        dp.state = EFFECT_STATE.TICKING;
+        dp.turns--;
+        if (dp.turns <= 0) {
+          delete this.deadlyPoisons[sq];
         } else {
-          dp.turns--;
-          if (dp.turns <= 0) {
-            delete this.deadlyPoisons[sq];
-          }
+          dp.state = EFFECT_STATE.ACTIVE;
         }
+      } else {
+        dp.state = EFFECT_STATE.ACTIVE;
       }
     }
 
-    // 9. Decrement Fire Trails
+    // 9. Decrement Fire Trails (burns enemies for N opponent turns)
     for (const sq in this.fireTrails) {
       const ft = this.fireTrails[sq];
-      if (ft.color === justMovedColor) {
-        if (ft.createdPly === ply) {
-          ft.state = EFFECT_STATE.ACTIVE;
+      if (ft.color !== justMovedColor) {
+        ft.state = EFFECT_STATE.TICKING;
+        ft.turns--;
+        if (ft.turns <= 0) {
+          delete this.fireTrails[sq];
         } else {
-          ft.turns--;
-          if (ft.turns <= 0) {
-            delete this.fireTrails[sq];
-          }
+          ft.state = EFFECT_STATE.ACTIVE;
         }
+      } else {
+        ft.state = EFFECT_STATE.ACTIVE;
       }
     }
 
@@ -1381,16 +1420,19 @@ class CardDeckManager {
       }
     }
 
-    // 10b. Decrement Frostmourne Enchantments
+    // 10b. Decrement Frostmourne Enchantments (owner's 2 offensive turns)
     for (const sq in this.frostmournePieces) {
       const fm = this.frostmournePieces[sq];
       if (fm.color === justMovedColor) {
-        if (fm.createdPly === ply) {
+        if (fm.skipFirstOwnerTick) {
+          fm.skipFirstOwnerTick = false;
           fm.state = EFFECT_STATE.ACTIVE;
         } else {
           fm.turns--;
           if (fm.turns <= 0) {
             delete this.frostmournePieces[sq];
+          } else {
+            fm.state = EFFECT_STATE.ACTIVE;
           }
         }
       }
