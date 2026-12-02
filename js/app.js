@@ -1311,7 +1311,7 @@ document.addEventListener('DOMContentLoaded', () => {
     showcaseTimeout = setTimeout(() => {
       cardShowcaseOverlay.classList.add('hidden');
       showcaseTimeout = null;
-    }, 2000);
+    }, 3000);
   }
 
   function findPieceSquares(color, types = null) {
@@ -1406,24 +1406,46 @@ document.addEventListener('DOMContentLoaded', () => {
       const line = document.createElementNS(svgNS, 'path');
       const mx = (a.x + b.x) / 2 + (a.y === b.y ? 0 : (a.x <= b.x ? 5 : -5));
       const my = (a.y + b.y) / 2 - 6;
-      line.setAttribute('d', `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`);
+      const dStr = `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
+      line.setAttribute('d', dStr);
       line.setAttribute('class', 'fx-path-arc');
       line.setAttribute('stroke', 'currentColor');
       line.setAttribute('marker-end', `url(#${markerId})`);
       if (p.bidirectional) line.setAttribute('marker-start', `url(#${markerId})`);
       svg.appendChild(line);
+
+      // Travelling luminous energy orb along the transfer arc
+      const orb = document.createElementNS(svgNS, 'circle');
+      orb.setAttribute('r', '2.1');
+      orb.setAttribute('class', 'fx-travel-orb');
+      const animMotion = document.createElementNS(svgNS, 'animateMotion');
+      animMotion.setAttribute('dur', '1.05s');
+      animMotion.setAttribute('repeatCount', '2');
+      animMotion.setAttribute('path', dStr);
+      orb.appendChild(animMotion);
+      svg.appendChild(orb);
     });
 
     instance.appendChild(svg);
 
-    // Per-square impact bursts
+    // Per-square lingering spotlights + staggered impact bursts
     const burstIcon = animOpts.burstIcon || card.icon || '✨';
-    squares.forEach(sq => {
+    squares.forEach((sq, idx) => {
       const pt = _sqToPct(sq);
+      const delay = `${Math.min(idx * 0.085, 0.55).toFixed(2)}s`;
+
+      const spotlight = document.createElement('div');
+      spotlight.className = 'fx-spotlight-square';
+      spotlight.style.left = `${pt.x}%`;
+      spotlight.style.top = `${pt.y}%`;
+      spotlight.style.setProperty('--fx-delay', delay);
+      instance.appendChild(spotlight);
+
       const burst = document.createElement('div');
       burst.className = 'fx-burst';
       burst.style.left = `${pt.x}%`;
       burst.style.top = `${pt.y}%`;
+      burst.style.setProperty('--fx-delay', delay);
       burst.innerHTML = `<div class="fx-burst-ring"></div><span class="fx-burst-icon">${burstIcon}</span>`;
       instance.appendChild(burst);
     });
@@ -1443,7 +1465,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fxLayer.appendChild(instance);
     setTimeout(() => {
       if (instance.parentNode) instance.parentNode.removeChild(instance);
-    }, 1500);
+    }, 2950);
   }
 
   if (cardShowcaseOverlay) {
@@ -2164,6 +2186,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function getPlayableMovesForTurn() {
+    if (!game) return [];
+    const raw = game.moves({ verbose: true });
+    if (!boardUI || typeof boardUI._filterMovesByDecrees !== 'function') return raw;
+    const bySquare = {};
+    raw.forEach(m => {
+      if (!bySquare[m.from]) bySquare[m.from] = [];
+      bySquare[m.from].push(m);
+    });
+    const playable = [];
+    Object.keys(bySquare).forEach(from => {
+      playable.push(...boardUI._filterMovesByDecrees(bySquare[from], from));
+    });
+    return playable;
+  }
+
   function updateTurnTimerUI(activeTurnColor) {
     if (!btnEndTurn || !endTurnTitle || !endTurnTimerVal) return;
     const activeColor = (gameVariant === 'cards') ? currentTurnPlayer : (activeTurnColor || (game ? game.turn() : 'w'));
@@ -2178,17 +2216,22 @@ document.addEventListener('DOMContentLoaded', () => {
     btnEndTurn.classList.toggle('warning', turnTimerRemaining <= 15);
 
     if (isMyTurn) {
+      const mustMoveFirst = !hasMovedThisTurn && getPlayableMovesForTurn().length > 0;
       btnEndTurn.classList.remove('opponent-turn');
       btnEndTurn.classList.add('my-turn');
-      btnEndTurn.classList.toggle('has-moved', hasMovedThisTurn);
-      endTurnTitle.textContent = 'Завершить ход';
-      btnEndTurn.style.cursor = 'pointer';
+      btnEndTurn.classList.toggle('has-moved', !mustMoveFirst);
+      btnEndTurn.classList.toggle('needs-move', mustMoveFirst);
+      endTurnTitle.textContent = mustMoveFirst ? 'Сначала ход' : 'Завершить ход';
+      btnEndTurn.style.cursor = mustMoveFirst ? 'not-allowed' : 'pointer';
+      btnEndTurn.title = mustMoveFirst
+        ? 'Нельзя пропустить ход — сначала походите фигурой на доске!'
+        : 'Завершить текущий ход';
     } else {
-      btnEndTurn.classList.remove('my-turn');
-      btnEndTurn.classList.remove('has-moved');
+      btnEndTurn.classList.remove('my-turn', 'has-moved', 'needs-move');
       btnEndTurn.classList.add('opponent-turn');
       endTurnTitle.textContent = 'Ход соперника';
       btnEndTurn.style.cursor = 'default';
+      btnEndTurn.title = 'Ожидание хода соперника';
     }
   }
 
@@ -2207,6 +2250,18 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    // Cannot skip turn without making a chess piece move first (unless genuinely zero playable moves exist)
+    if (!hasMovedThisTurn && getPlayableMovesForTurn().length > 0) {
+      showToast('♟️ Нельзя пропустить ход — сначала походите фигурой на доске!', 3500);
+      if (window.sounds) window.sounds.play('illegal');
+      if (btnEndTurn) {
+        btnEndTurn.classList.remove('btn-shake');
+        void btnEndTurn.offsetWidth;
+        btnEndTurn.classList.add('btn-shake');
+      }
+      return;
+    }
+
     finishPlayerTurn(false);
   }
 
@@ -2222,6 +2277,23 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast('⏱️ Время на ход истекло под шахом!');
         handleTimeout(myColor);
         return;
+      }
+      if (!hasMovedThisTurn) {
+        const playable = getPlayableMovesForTurn();
+        if (playable.length > 0) {
+          const chosen = playable[Math.floor(Math.random() * playable.length)];
+          const res = game.move(chosen);
+          if (res) {
+            if (boardUI) {
+              boardUI.lastMove = { from: res.from, to: res.to };
+              boardUI.render();
+            }
+            handleLocalMove(res);
+            showToast('⏱️ Время на ход вышло — сделан случайный ход фигурой.');
+            if (!game.game_over()) finishPlayerTurn(true);
+            return;
+          }
+        }
       }
       showToast('⏱️ Время на ход вышло — ход завершён автоматически.');
       finishPlayerTurn(true);
