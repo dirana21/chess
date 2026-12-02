@@ -2243,8 +2243,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const isMyTurn = (mode === 'pass') ? true : (currentTurn === myColor);
     if (!isMyTurn) return;
 
-    // Check if player is currently in check
-    if (game.in_check()) {
+    // Check if the ACTIVE player's OWN king is currently in check (not the opponent they just checked!)
+    if (isColorKingInCheck(currentTurn)) {
       showToast('⚠️ Король под шахом! Сделайте ход для защиты короля!', 3500);
       if (window.sounds) window.sounds.play('illegal');
       return;
@@ -2273,9 +2273,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const isMyTurn = (mode === 'pass') ? true : (currentTurn === myColor);
 
     if (isMyTurn) {
-      if (game.in_check()) {
+      if (isColorKingInCheck(currentTurn)) {
         showToast('⏱️ Время на ход истекло под шахом!');
-        handleTimeout(myColor);
+        handleTimeout(currentTurn);
         return;
       }
       if (!hasMovedThisTurn) {
