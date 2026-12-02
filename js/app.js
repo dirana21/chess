@@ -1311,7 +1311,139 @@ document.addEventListener('DOMContentLoaded', () => {
     showcaseTimeout = setTimeout(() => {
       cardShowcaseOverlay.classList.add('hidden');
       showcaseTimeout = null;
-    }, 2200);
+    }, 2000);
+  }
+
+  function findPieceSquares(color, types = null) {
+    if (!game) return [];
+    const squares = [];
+    const b = game.board();
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = b[r][c];
+        if (p && p.color === color && (!types || types.includes(p.type))) {
+          squares.push(String.fromCharCode(97 + c) + (8 - r));
+        }
+      }
+    }
+    return squares;
+  }
+
+  function _sqToPct(sq) {
+    if (!sq || sq.length < 2) return { x: 50, y: 50 };
+    const fIdx = sq.charCodeAt(0) - 97;
+    const rIdx = parseInt(sq[1], 10) - 1;
+    const orientedBlack = boardUI && boardUI.orientation === 'b';
+    const col = orientedBlack ? (7 - fIdx) : fIdx;
+    const row = orientedBlack ? rIdx : (7 - rIdx);
+    return {
+      x: (col + 0.5) * 12.5,
+      y: (row + 0.5) * 12.5
+    };
+  }
+
+  function playCardBoardAnimation(card, animOpts = {}) {
+    if (!boardUI || !boardUI.fxLayer || !card) return;
+    const fxLayer = boardUI.fxLayer;
+
+    const theme = animOpts.fxTheme || 'arcane';
+    const squares = Array.from(new Set((animOpts.affectedSquares || []).filter(Boolean)));
+    const paths = Array.isArray(animOpts.paths) ? animOpts.paths : [];
+    const isMe = animOpts.isMe !== false;
+
+    const instance = document.createElement('div');
+    instance.className = `fx-instance fx-theme-${theme}`;
+
+    if (animOpts.boardWave) {
+      const wave = document.createElement('div');
+      wave.className = 'fx-board-wave';
+      instance.appendChild(wave);
+    }
+
+    // Build SVG projectile beam from caster side + movement/chain arrows
+    const primarySq = animOpts.targetSquare || squares[0] || (paths[0] && paths[0].to) || null;
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'fx-svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'none');
+
+    const markerId = 'fx-arrow-' + Math.random().toString(36).slice(2, 8);
+    const defs = document.createElementNS(svgNS, 'defs');
+    const marker = document.createElementNS(svgNS, 'marker');
+    marker.setAttribute('id', markerId);
+    marker.setAttribute('viewBox', '0 0 10 10');
+    marker.setAttribute('refX', '7.5');
+    marker.setAttribute('refY', '5');
+    marker.setAttribute('markerWidth', '4.2');
+    marker.setAttribute('markerHeight', '4.2');
+    marker.setAttribute('orient', 'auto-start-reverse');
+    const arrowPath = document.createElementNS(svgNS, 'path');
+    arrowPath.setAttribute('d', 'M 0 1.5 L 9 5 L 0 8.5 z');
+    arrowPath.setAttribute('fill', 'currentColor');
+    marker.appendChild(arrowPath);
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    const originX = 50;
+    const originY = isMe ? 99 : 1;
+    const beamTarget = primarySq ? _sqToPct(primarySq) : { x: 50, y: 50 };
+    if (!animOpts.skipCastBeam) {
+      const ctrlX = (originX + beamTarget.x) / 2 + (beamTarget.x >= 50 ? -12 : 12);
+      const ctrlY = (originY + beamTarget.y) / 2;
+      const beam = document.createElementNS(svgNS, 'path');
+      beam.setAttribute('d', `M ${originX} ${originY} Q ${ctrlX} ${ctrlY} ${beamTarget.x} ${beamTarget.y}`);
+      beam.setAttribute('class', 'fx-beam-line');
+      beam.setAttribute('stroke', 'currentColor');
+      if (primarySq) beam.setAttribute('marker-end', `url(#${markerId})`);
+      svg.appendChild(beam);
+    }
+
+    paths.forEach(p => {
+      if (!p || !p.from || !p.to) return;
+      const a = _sqToPct(p.from);
+      const b = _sqToPct(p.to);
+      const line = document.createElementNS(svgNS, 'path');
+      const mx = (a.x + b.x) / 2 + (a.y === b.y ? 0 : (a.x <= b.x ? 5 : -5));
+      const my = (a.y + b.y) / 2 - 6;
+      line.setAttribute('d', `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`);
+      line.setAttribute('class', 'fx-path-arc');
+      line.setAttribute('stroke', 'currentColor');
+      line.setAttribute('marker-end', `url(#${markerId})`);
+      if (p.bidirectional) line.setAttribute('marker-start', `url(#${markerId})`);
+      svg.appendChild(line);
+    });
+
+    instance.appendChild(svg);
+
+    // Per-square impact bursts
+    const burstIcon = animOpts.burstIcon || card.icon || '✨';
+    squares.forEach(sq => {
+      const pt = _sqToPct(sq);
+      const burst = document.createElement('div');
+      burst.className = 'fx-burst';
+      burst.style.left = `${pt.x}%`;
+      burst.style.top = `${pt.y}%`;
+      burst.innerHTML = `<div class="fx-burst-ring"></div><span class="fx-burst-icon">${burstIcon}</span>`;
+      instance.appendChild(burst);
+    });
+
+    // Floating readable action label right over primary square or board center
+    const labelText = animOpts.label || `${card.icon} ${card.name}`;
+    const labelPt = primarySq ? _sqToPct(primarySq) : { x: 50, y: 50 };
+    const clampedX = Math.max(20, Math.min(80, labelPt.x));
+    const clampedY = Math.max(16, Math.min(90, labelPt.y));
+    const labelEl = document.createElement('div');
+    labelEl.className = 'fx-action-label';
+    labelEl.style.left = `${clampedX}%`;
+    labelEl.style.top = `${clampedY}%`;
+    labelEl.textContent = labelText;
+    instance.appendChild(labelEl);
+
+    fxLayer.appendChild(instance);
+    setTimeout(() => {
+      if (instance.parentNode) instance.parentNode.removeChild(instance);
+    }, 1500);
   }
 
   if (cardShowcaseOverlay) {
@@ -3002,6 +3134,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initiateCardPlay,
     handleEndTurnClick,
     finishPlayerTurn,
+    playCardBoardAnimation,
     recordCardHistory,
     showToast
   };
@@ -3211,6 +3344,14 @@ document.addEventListener('DOMContentLoaded', () => {
     recordCardHistory(activeCard, casterColor, toSquare);
     renderCardsHand();
     if (boardUI) boardUI.render();
+    playCardBoardAnimation(activeCard, {
+      isMe: !isRemote,
+      targetSquare: toSquare,
+      affectedSquares: [fromSquare, toSquare],
+      paths: [{ from: fromSquare, to: toSquare }],
+      fxTheme: 'teleport',
+      label: `🌀 ${fromSquare.toUpperCase()} ➔ ${toSquare.toUpperCase()}`
+    });
   }
 
   function applyShadowSwap(knightSq, pawnSq, isRemote = false, card = null) {
@@ -3285,13 +3426,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     renderCardsHand();
     if (boardUI) boardUI.render();
+    playCardBoardAnimation(activeCard, {
+      isMe: !isRemote,
+      targetSquare: pawnSq,
+      affectedSquares: [knightSq, pawnSq],
+      paths: [{ from: knightSq, to: pawnSq, bidirectional: true }],
+      fxTheme: 'teleport',
+      label: isPawnOnBackRank ? '👥 ОБМЕН + КОНЬ!' : `👥 ${knightSq.toUpperCase()} ⇄ ${pawnSq.toUpperCase()}`
+    });
   }
 
   function applyCardEffect(card, targetSquare, isRemote = false) {
-    if (window.sounds) window.sounds.play('card_play');
     showCardPlayCinematic(card, !isRemote, targetSquare);
 
     const casterColor = isRemote ? opponentColor : ((mode === 'pass') ? ((gameVariant === 'cards') ? currentTurnPlayer : (game ? game.turn() : 'w')) : myColor);
+    const animOpts = {
+      isMe: !isRemote,
+      targetSquare: targetSquare,
+      affectedSquares: targetSquare ? [targetSquare] : [],
+      paths: [],
+      boardWave: false,
+      fxTheme: 'arcane',
+      label: `${card.icon} ${card.name}`
+    };
+
     const cost = card.manaCost || 1;
     if (casterColor === 'w') {
       manaWhite.current = Math.max(0, manaWhite.current - cost);
@@ -3334,6 +3492,15 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCardsHand();
         renderActiveDecrees();
         if (boardUI) boardUI.render();
+        playCardBoardAnimation(card, {
+          isMe: !isRemote,
+          targetSquare,
+          affectedSquares: targetSquare ? [targetSquare] : [],
+          boardWave: true,
+          fxTheme: 'curse',
+          burstIcon: '🪞',
+          label: '🪞 ОТРАЖЕНО!'
+        });
         return;
       }
 
@@ -3349,6 +3516,15 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCardsHand();
         renderActiveDecrees();
         if (boardUI) boardUI.render();
+        playCardBoardAnimation(card, {
+          isMe: !isRemote,
+          targetSquare,
+          affectedSquares: targetSquare ? [targetSquare] : [],
+          boardWave: true,
+          fxTheme: 'curse',
+          burstIcon: '🔮',
+          label: '🔮 ОТМЕНА!'
+        });
         return;
       }
     }
@@ -3356,16 +3532,48 @@ document.addEventListener('DOMContentLoaded', () => {
     // Apply Effect
     if (card.type === 'decree') {
       deckManager.addDecree(card, casterColor, totalMovesCount);
+      const enemyCol = casterColor === 'w' ? 'b' : 'w';
+      animOpts.fxTheme = 'curse';
+      animOpts.boardWave = true;
+
       if (card.id === 'forbidden_square' && targetSquare) {
         const addedDecree = deckManager.activeDecrees[deckManager.activeDecrees.length - 1];
         if (addedDecree) addedDecree.targetSquare = targetSquare;
         deckManager.setForbiddenSquare(targetSquare, casterColor, card.duration || 3, totalMovesCount);
+        animOpts.affectedSquares = [targetSquare];
+        animOpts.boardWave = false;
+        animOpts.label = `☠️ МЕТКА (${targetSquare.toUpperCase()})`;
         if (casterColor === myColor) {
           showToast(`☠️ Вы установили «Чёрную Метку» на клетку ${targetSquare.toUpperCase()}! Любой враг застынет во льду.`);
         } else {
           showToast(`⚠️ Соперник заминировал клетку ${targetSquare.toUpperCase()}! Не наступайте на неё, иначе фигура замёрзнет!`, 5000);
         }
       } else {
+        if (card.id === 'gravity_well') {
+          animOpts.affectedSquares = ['d4', 'd5', 'e4', 'e5'];
+          animOpts.label = '🕳️ ЦЕНТР ПОД ВОРОНКОЙ';
+        } else if (card.id === 'curse_bishop') {
+          animOpts.affectedSquares = findPieceSquares(enemyCol, ['b']);
+          animOpts.label = '⛪ СЛОНЫ ОСЛЕПЛЕНЫ';
+        } else if (card.id === 'queen_burden') {
+          animOpts.affectedSquares = findPieceSquares(enemyCol, ['q']);
+          animOpts.label = '👑 ФЕРЗЬ ПЕРЕГРУЖЕН';
+        } else if (card.id === 'curse_knight') {
+          animOpts.affectedSquares = findPieceSquares(enemyCol, ['n']);
+          animOpts.label = '🐎 ОКОВЫ КЕНТАВРА';
+        } else if (card.id === 'curse_rook') {
+          animOpts.affectedSquares = findPieceSquares(enemyCol, ['r']);
+          animOpts.label = '🏰 ОСАДНЫЙ НАЛОГ';
+        } else if (card.id === 'tax_castle') {
+          animOpts.affectedSquares = findPieceSquares(enemyCol, ['k']);
+          animOpts.label = '🛡️ ЗАПРЕТ РОКИРОВКИ';
+        } else if (card.id === 'doomsday') {
+          animOpts.affectedSquares = findPieceSquares(enemyCol, ['p']).slice(0, 4);
+          animOpts.label = '⏳ СУДНЫЙ ДЕНЬ (3х)';
+        } else {
+          animOpts.label = `${card.icon} ${card.name}`;
+        }
+
         if (casterColor === myColor) {
           showToast(`📜 Вы издали указ: «${card.name}»! Соперник будет наказан при нарушении.`);
         } else {
@@ -3377,6 +3585,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // Instant Spells
       switch (card.id) {
         case 'freeze_piece':
+          animOpts.fxTheme = 'ice';
+          animOpts.label = '❄️ ЗАМОРОЗКА (1х)';
           if (targetSquare) {
             const piece = boardUI.getPieceAt(targetSquare);
             const targetColor = piece ? piece.color : (casterColor === 'w' ? 'b' : 'w');
@@ -3385,6 +3595,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.sounds) window.sounds.play('freeze');
             if (casterColor === myColor) {
               if (wasInCheck && !game.in_check()) {
+                animOpts.label = '❄️ ШАХ СНЯТ!';
                 showToast(`❄️ Шах снят! Фигура соперника на ${targetSquare.toUpperCase()} закована во лёд!`, 5000);
               } else {
                 showToast(`❄️ Вы заморозили фигуру соперника на ${targetSquare.toUpperCase()} на 1 ход!`);
@@ -3396,6 +3607,7 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'smoke_screen':
+          animOpts.fxTheme = 'smoke';
           if (targetSquare) {
             let fileChar = targetSquare[0];
             let rankNum = parseInt(targetSquare[1], 10);
@@ -3403,17 +3615,18 @@ document.addEventListener('DOMContentLoaded', () => {
             if (rankNum === 8) rankNum = 7;
             const nextFile = String.fromCharCode(fileChar.charCodeAt(0) + 1);
             const nextRank = rankNum + 1;
-            deckManager.setSmokeArea(
-              [fileChar + rankNum, nextFile + rankNum, fileChar + nextRank, nextFile + nextRank],
-              2,
-              totalMovesCount,
-              casterColor
-            );
+            const smokeSquares = [fileChar + rankNum, nextFile + rankNum, fileChar + nextRank, nextFile + nextRank];
+            deckManager.setSmokeArea(smokeSquares, 2, totalMovesCount, casterColor);
+            animOpts.affectedSquares = smokeSquares;
+            animOpts.label = '🌫️ ТУМАН 2×2';
+            if (window.sounds) window.sounds.play('card_play');
             showToast(`🌫️ Туман окутал клетки ${fileChar + rankNum}–${nextFile + nextRank}! Взятия запрещены!`);
           }
           break;
 
         case 'reinforcements':
+          animOpts.fxTheme = 'holy';
+          animOpts.label = '🎺 +ПЕШКА';
           if (targetSquare) {
             game.put({ type: 'p', color: casterColor }, targetSquare);
             game.load(game.fen());
@@ -3423,6 +3636,7 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'infantry_march':
+          animOpts.fxTheme = 'holy';
           if (targetSquare) {
             const piece = game.get(targetSquare);
             if (piece && piece.type === 'p') {
@@ -3436,6 +3650,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 game.put({ type: isPromo ? 'q' : 'p', color: piece.color }, forwardSquare);
                 game.load(game.fen());
                 boardUI.lastMove = { from: targetSquare, to: forwardSquare };
+                animOpts.affectedSquares = [targetSquare, forwardSquare];
+                animOpts.paths = [{ from: targetSquare, to: forwardSquare }];
+                animOpts.targetSquare = forwardSquare;
+                animOpts.label = isPromo ? '⚔️ ПРОРЫВ ➔ ♕!' : `⚔️ ${targetSquare.toUpperCase()} ➔ ${forwardSquare.toUpperCase()}`;
                 if (window.sounds) window.sounds.play('move');
                 showToast(isPromo 
                   ? `⚔️ Марш Пехоты: Пешка прорвалась на ${forwardSquare} и стала Ферзём!` 
@@ -3445,12 +3663,24 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           break;
 
-        case 'kings_shield':
+        case 'kings_shield': {
           deckManager.setKingsShield(casterColor, 2, totalMovesCount);
+          const kingSquares = findPieceSquares(casterColor, ['k']);
+          animOpts.fxTheme = 'shield';
+          animOpts.affectedSquares = kingSquares;
+          animOpts.targetSquare = kingSquares[0] || null;
+          animOpts.boardWave = true;
+          animOpts.label = '✨ ЩИТ КОРОЛЯ (2х)';
+          if (window.sounds) window.sounds.play('divine_shield');
           showToast('✨ «Аура Стойкости»: Король защищен золотым щитом на 2 хода!');
           break;
+        }
 
         case 'alchemist_gold':
+          animOpts.fxTheme = 'holy';
+          animOpts.boardWave = true;
+          animOpts.label = '🔮 +2 КАРТЫ';
+          if (window.sounds) window.sounds.play('card_play');
           if (!isRemote) {
             const c1 = triggerCardDraw(true);
             const c2 = triggerCardDraw(true);
@@ -3462,6 +3692,10 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'time_warp':
+          animOpts.fxTheme = 'teleport';
+          animOpts.boardWave = true;
+          animOpts.label = '⏳ +45с / -15с';
+          if (window.sounds) window.sounds.play('card_play');
           if (casterColor === 'w') {
             timerWhite += 45;
             timerBlack = Math.max(5, timerBlack - 15);
@@ -3473,27 +3707,35 @@ document.addEventListener('DOMContentLoaded', () => {
           showToast('⏳ Время искажено: +45 сек вам, -15 сек сопернику!');
           break;
 
-        case 'divine_storm':
-          // Stuns all enemy knights and bishops
+        case 'divine_storm': {
           const enemyCol = casterColor === 'w' ? 'b' : 'w';
           const bState = game.board();
+          const hitSquares = [];
           for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
               const p = bState[r][c];
               if (p && p.color === enemyCol && (p.type === 'n' || p.type === 'b')) {
                 const sq = String.fromCharCode(97 + c) + (8 - r);
                 deckManager.freezePiece(sq, enemyCol, 1, totalMovesCount, 'divine_storm');
+                hitSquares.push(sq);
               }
             }
           }
+          animOpts.fxTheme = 'lightning';
+          animOpts.affectedSquares = hitSquares;
+          animOpts.boardWave = true;
+          animOpts.label = `⚡ ГРОМ ×${hitSquares.length}`;
           if (window.sounds) window.sounds.play('thunder');
           showToast('⚡ Небесный Гром заморозил всех вражеских коней и слонов!');
           break;
+        }
 
         case 'divine_shield':
+          animOpts.fxTheme = 'shield';
+          animOpts.label = '🛡️ ЩИТ (2х)';
           if (targetSquare) {
             deckManager.addDivineShield(targetSquare, casterColor, 2, totalMovesCount);
-            if (window.sounds) window.sounds.play('card_play');
+            if (window.sounds) window.sounds.play('divine_shield');
             showToast(`🛡️ «Божественный Щит»: фигура на ${targetSquare.toUpperCase()} защищена от любых взятий на 2 хода!`);
           }
           break;
@@ -3501,22 +3743,30 @@ document.addEventListener('DOMContentLoaded', () => {
         case 'mirror_image': {
           const rank = casterColor === 'w' ? 2 : 7;
           let spawned = 0;
+          const spawnedSquares = [];
           const files = ['d', 'e', 'c', 'f', 'b', 'g', 'a', 'h'];
           for (const f of files) {
             const sq = f + rank;
             if (!game.get(sq)) {
               game.put({ type: 'p', color: casterColor }, sq);
+              spawnedSquares.push(sq);
               spawned++;
               if (spawned >= 2) break;
             }
           }
           game.load(game.fen());
+          animOpts.fxTheme = 'holy';
+          animOpts.affectedSquares = spawnedSquares;
+          animOpts.targetSquare = spawnedSquares[0] || null;
+          animOpts.label = `🪞 ×${spawned} ПЕШКИ`;
           if (window.sounds) window.sounds.play('card_play');
           showToast(`🪞 «Зеркальные Копии»: призвано ${spawned} призрачных пешек на ${rank}-й ряд!`);
           break;
         }
 
         case 'polymorph':
+          animOpts.fxTheme = 'poison';
+          animOpts.label = '🐸 → ПЕШКА (2х)';
           if (targetSquare) {
             const p = game.get(targetSquare);
             if (p && p.color !== casterColor && p.type !== 'k' && p.type !== 'p') {
@@ -3531,6 +3781,8 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'deadly_poison':
+          animOpts.fxTheme = 'poison';
+          animOpts.label = '🧪 ЯД (2х)';
           if (targetSquare) {
             deckManager.addDeadlyPoison(targetSquare, casterColor, 2, totalMovesCount);
             if (window.sounds) window.sounds.play('curse');
@@ -3551,6 +3803,8 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           knights.sort((a, b) => b.col - a.col);
           let shifted = 0;
+          const windPaths = [];
+          const windSquares = [];
           knights.forEach(k => {
             if (k.col < 7) {
               const targetSq = String.fromCharCode(97 + k.col + 1) + (8 - k.row);
@@ -3560,29 +3814,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (deckManager && typeof deckManager.movePieceBuffs === 'function') {
                   deckManager.movePieceBuffs(k.square, targetSq);
                 }
+                windPaths.push({ from: k.square, to: targetSq });
+                windSquares.push(targetSq);
                 shifted++;
               }
             }
           });
+          animOpts.fxTheme = 'teleport';
+          animOpts.paths = windPaths;
+          animOpts.affectedSquares = windSquares;
+          animOpts.boardWave = true;
+          animOpts.label = `🌪️ СДВИГ ×${shifted}`;
           if (shifted > 0) {
             game.load(game.fen());
             if (window.sounds) window.sounds.play('thunder');
             showToast(`🌪️ «Вихрь Ветров»: сдвинул ${shifted} коней на 1 клетку вправо!`);
           } else {
+            if (window.sounds) window.sounds.play('card_play');
             showToast('🌪️ «Вихрь Ветров» пронёсся над доской.');
           }
           break;
         }
 
         case 'iron_guard':
+          animOpts.fxTheme = 'shield';
+          animOpts.label = '⚙️ БРОНЯ (2х)';
           if (targetSquare) {
             deckManager.addIronGuard(targetSquare, casterColor, 2, totalMovesCount);
-            if (window.sounds) window.sounds.play('card_play');
+            if (window.sounds) window.sounds.play('divine_shield');
             showToast(`🛡️ «Железный Панцирь»: фигура на ${targetSquare.toUpperCase()} неуязвима ко льду на 2 хода!`);
           }
           break;
 
         case 'arcane_intellect':
+          animOpts.fxTheme = 'holy';
+          animOpts.boardWave = true;
+          animOpts.label = '📖 +2 КАРТЫ';
+          if (window.sounds) window.sounds.play('card_play');
           if (!isRemote) {
             const c1 = triggerCardDraw(true);
             const c2 = triggerCardDraw(true);
@@ -3594,6 +3862,10 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'mind_vision': {
+          animOpts.fxTheme = 'arcane';
+          animOpts.boardWave = true;
+          animOpts.label = '👁️ КОПИЯ КАРТЫ';
+          if (window.sounds) window.sounds.play('card_play');
           let copied = null;
           if (!isRemote) {
             if (botDeckManager && botDeckManager.hand.length > 0) {
@@ -3625,6 +3897,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         case 'confusion_step':
+          animOpts.fxTheme = 'ice';
+          animOpts.label = '💫 ОГЛУШЕНИЕ (1х)';
           if (targetSquare) {
             const oppCol = casterColor === 'w' ? 'b' : 'w';
             deckManager.freezePiece(targetSquare, oppCol, 1, totalMovesCount, 'confusion_step');
@@ -3634,6 +3908,8 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'meteor_strike':
+          animOpts.fxTheme = 'fire';
+          animOpts.label = '☄️ УНИЧТОЖЕНА!';
           if (targetSquare) {
             const p = game.get(targetSquare);
             if (p && p.color !== casterColor && ['p', 'b', 'n'].includes(p.type)) {
@@ -3646,6 +3922,8 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'blessing_kings':
+          animOpts.fxTheme = 'crown';
+          animOpts.label = '🌟 ПЕШКА ➔ КОНЬ!';
           if (targetSquare) {
             const p = game.get(targetSquare);
             if (p && p.type === 'p') {
@@ -3658,13 +3936,21 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           break;
 
-        case 'holy_well':
+        case 'holy_well': {
+          const frozenOwn = Object.keys(deckManager.frozenPieces || {}).filter(sq => deckManager.frozenPieces[sq]?.color === casterColor);
           deckManager.cleanseFrozen(casterColor);
-          if (window.sounds) window.sounds.play('card_play');
+          animOpts.fxTheme = 'holy';
+          animOpts.affectedSquares = frozenOwn;
+          animOpts.boardWave = true;
+          animOpts.label = '💧 ЛЁД СНЯТ!';
+          if (window.sounds) window.sounds.play('divine_shield');
           showToast('💧 «Священный Источник»: весь лёд сокрушён! Ваши фигуры очищены!');
           break;
+        }
 
         case 'resurrection':
+          animOpts.fxTheme = 'holy';
+          animOpts.label = '🕊️ ПРИЗЫВ КОНЯ!';
           if (targetSquare && !game.get(targetSquare)) {
             game.put({ type: 'n', color: casterColor }, targetSquare);
             game.load(game.fen());
@@ -3674,6 +3960,8 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'frostmourne':
+          animOpts.fxTheme = 'ice';
+          animOpts.label = '🗡️ ЧАРЫ ЛЬДА (2х)';
           if (targetSquare) {
             const p = boardUI ? boardUI.getPieceAt(targetSquare) : game.get(targetSquare);
             if (p && p.color === casterColor && p.type !== 'k') {
@@ -3688,6 +3976,7 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'shadow_bolt':
+          animOpts.fxTheme = 'curse';
           if (targetSquare) {
             const p = game.get(targetSquare);
             if (p && p.color !== casterColor && p.type !== 'k') {
@@ -3703,6 +3992,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     deckManager.movePieceBuffs(targetSquare, backSq);
                   }
                   if (boardUI) boardUI.lastMove = { from: targetSquare, to: backSq };
+                  animOpts.affectedSquares = [targetSquare, backSq];
+                  animOpts.paths = [{ from: targetSquare, to: backSq }];
+                  animOpts.targetSquare = backSq;
+                  animOpts.label = `🌑 ${targetSquare.toUpperCase()} ➔ ${backSq.toUpperCase()}`;
                   if (window.sounds) window.sounds.play('explosion');
                   showToast(`🌑 «Теневой Разряд»: фигура на ${targetSquare.toUpperCase()} отброшена назад на ${backSq.toUpperCase()}!`);
                 }
@@ -3713,6 +4006,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         case 'healing_prayer': {
           const enemyCol = casterColor === 'w' ? 'b' : 'w';
+          const cleansedSquares = Object.keys(deckManager.frozenPieces || {}).filter(sq => deckManager.frozenPieces[sq]?.color === casterColor);
           deckManager.activeDecrees = deckManager.activeDecrees.filter(d => d.owner === casterColor);
           let thawed = 0;
           for (const sq in deckManager.frozenPieces) {
@@ -3733,25 +4027,35 @@ document.addEventListener('DOMContentLoaded', () => {
               }
             }
           }
+          animOpts.fxTheme = 'holy';
+          animOpts.affectedSquares = cleansedSquares;
+          animOpts.boardWave = true;
+          animOpts.label = '🕊️ ОЧИЩЕНИЕ!';
           if (window.sounds) window.sounds.play('divine_shield');
           showToast(`🕊️ «Слово Очищения»: вражеские указы, ловушки (${clearedTraps}) и заморозки (${thawed}) развеяны!`);
           break;
         }
 
         case 'arrow_volley':
+          animOpts.fxTheme = 'ice';
           if (targetSquare) {
             const rankNum = parseInt(targetSquare[1], 10);
             const enemyCol = casterColor === 'w' ? 'b' : 'w';
             let frozenPawns = 0;
             const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+            const frozenSquares = [];
             for (const f of files) {
               const sq = f + rankNum;
               const p = game.get(sq);
               if (p && p.color === enemyCol && p.type === 'p') {
                 deckManager.freezePiece(sq, enemyCol, 1, totalMovesCount, 'arrow_volley');
+                frozenSquares.push(sq);
                 frozenPawns++;
               }
             }
+            animOpts.affectedSquares = frozenSquares.length ? frozenSquares : files.map(f => f + rankNum);
+            animOpts.paths = [{ from: 'a' + rankNum, to: 'h' + rankNum }];
+            animOpts.label = frozenPawns > 0 ? `🏹 ЗАМОРОЖЕНО ×${frozenPawns}` : `🏹 РЯД ${rankNum}`;
             if (window.sounds) window.sounds.play('freeze');
             showToast(frozenPawns > 0
               ? `🏹 «Шквал Стрел»: заморожено ${frozenPawns} пеш. врага на ${rankNum}-й горизонтали!`
@@ -3760,6 +4064,7 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'kings_gambit':
+          animOpts.fxTheme = 'crown';
           if (targetSquare) {
             const rook = game.get(targetSquare);
             if (rook && rook.color === casterColor && rook.type === 'r') {
@@ -3784,6 +4089,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 game.load(game.fen());
                 if (window.sounds) window.sounds.play('castle');
                 boardUI.lastMove = { from: kingSq, to: targetSquare };
+                animOpts.affectedSquares = [kingSq, targetSquare];
+                animOpts.paths = [{ from: kingSq, to: targetSquare, bidirectional: true }];
+                animOpts.label = `🏰 ${kingSq.toUpperCase()} ⇄ ${targetSquare.toUpperCase()}`;
                 showToast(`🏰 «Королевский Гамбит»: Король и Ладья мгновенно поменялись местами!`);
               }
             }
@@ -3791,11 +4099,14 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'chain_lightning':
+          animOpts.fxTheme = 'lightning';
           if (targetSquare) {
             const enemyCol = casterColor === 'w' ? 'b' : 'w';
             const targetFile = targetSquare.charCodeAt(0) - 97;
             const targetRank = parseInt(targetSquare[1], 10);
             let count = 0;
+            const hitSquares = [];
+            const chainPaths = [];
             for (let df = -1; df <= 1; df++) {
               for (let dr = -1; dr <= 1; dr++) {
                 const f = targetFile + df;
@@ -3805,11 +4116,16 @@ document.addEventListener('DOMContentLoaded', () => {
                   const p = game.get(sq);
                   if (p && p.color === enemyCol && p.type !== 'k') {
                     deckManager.freezePiece(sq, enemyCol, 1, totalMovesCount, 'chain_lightning');
+                    hitSquares.push(sq);
+                    if (sq !== targetSquare) chainPaths.push({ from: targetSquare, to: sq });
                     count++;
                   }
                 }
               }
             }
+            animOpts.affectedSquares = hitSquares.length ? hitSquares : [targetSquare];
+            animOpts.paths = chainPaths;
+            animOpts.label = `⚡ ЦЕПЬ ×${count}`;
             if (window.sounds) window.sounds.play('thunder');
             showToast(`⚡ «Цепная Молния» поразила ${count} фигур(ы) противника ледяным разрядом!`);
           }
@@ -3817,6 +4133,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         case 'shield_wall': {
           let shielded = 0;
+          const shieldedSquares = [];
           const b = game.board();
           for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
@@ -3824,10 +4141,15 @@ document.addEventListener('DOMContentLoaded', () => {
               if (p && p.color === casterColor && p.type === 'p') {
                 const sq = String.fromCharCode(97 + c) + (8 - r);
                 deckManager.addIronGuard(sq, casterColor, 2, totalMovesCount);
+                shieldedSquares.push(sq);
                 shielded++;
               }
             }
           }
+          animOpts.fxTheme = 'shield';
+          animOpts.affectedSquares = shieldedSquares;
+          animOpts.boardWave = true;
+          animOpts.label = `🛡️ СТЕНА (${shielded} пеш.)`;
           if (window.sounds) window.sounds.play('divine_shield');
           showToast(`🛡️ «Стена Щитов»: все союзные пешки (${shielded}) получили иммунитет ко льду на 2 хода!`);
           break;
@@ -3847,6 +4169,9 @@ document.addEventListener('DOMContentLoaded', () => {
             botDeckManager.drawCard();
             botDeckManager.drawCard();
           }
+          animOpts.fxTheme = 'curse';
+          animOpts.boardWave = true;
+          animOpts.label = '🩸 -20с ➔ +2 КАРТЫ';
           if (window.sounds) window.sounds.play('card_play');
           showToast(`🩸 «Кровавый Пакт»: принесено в жертву 20 сек времени! Получено +2 карты из колоды!`);
           break;
@@ -3856,6 +4181,8 @@ document.addEventListener('DOMContentLoaded', () => {
           let shiftedPawns = 0;
           const b = game.board();
           const toShift = [];
+          const quakePaths = [];
+          const quakeSquares = [];
           for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
               const p = b[r][c];
@@ -3879,20 +4206,32 @@ document.addEventListener('DOMContentLoaded', () => {
               if (deckManager && typeof deckManager.movePieceBuffs === 'function') {
                 deckManager.movePieceBuffs(item.currentSq, item.leftSq);
               }
+              quakePaths.push({ from: item.currentSq, to: item.leftSq });
+              quakeSquares.push(item.leftSq);
               shiftedPawns++;
             }
           });
+          animOpts.fxTheme = 'fire';
+          animOpts.paths = quakePaths;
+          animOpts.affectedSquares = quakeSquares;
+          animOpts.boardWave = true;
+          animOpts.label = `🌋 СДВИГ ×${shiftedPawns}`;
           if (shiftedPawns > 0) {
             game.load(game.fen());
             if (window.sounds) window.sounds.play('thunder');
             showToast(`🌋 «Землетрясение»: ${shiftedPawns} заблокированных пешек сдвинулись влево!`);
           } else {
+            if (window.sounds) window.sounds.play('card_play');
             showToast('🌋 «Землетрясение» потрясло доску!');
           }
           break;
         }
 
         case 'spell_theft': {
+          animOpts.fxTheme = 'curse';
+          animOpts.boardWave = true;
+          animOpts.label = '📖 КРАЖА КАРТЫ';
+          if (window.sounds) window.sounds.play('card_play');
           let stolen = null;
           if (!isRemote) {
             if (botDeckManager && botDeckManager.hand.length > 0) {
@@ -3927,19 +4266,25 @@ document.addEventListener('DOMContentLoaded', () => {
           const oppCol = casterColor === 'w' ? 'b' : 'w';
           const b = game.board();
           let frozenCount = 0;
+          const frozenSquares = [];
           for (let r = 0; r < 8; r++) {
             for (let c = 0; c < 8; c++) {
               const p = b[r][c];
               if (p && p.color === oppCol && p.type !== 'k') {
                 const sq = String.fromCharCode(97 + c) + (8 - r);
                 deckManager.freezePiece(sq, oppCol, 1, totalMovesCount, 'blizzard');
+                frozenSquares.push(sq);
                 frozenCount++;
               }
             }
           }
+          animOpts.fxTheme = 'ice';
+          animOpts.affectedSquares = frozenSquares;
+          animOpts.boardWave = true;
+          animOpts.label = `🌨️ СНЕЖНАЯ БУРЯ ×${frozenCount}`;
           if (window.sounds) {
             window.sounds.play('freeze');
-            setTimeout(() => window.sounds.play('thunder'), 200);
+            setTimeout(() => window.sounds.play('thunder'), 180);
           }
           showToast(casterColor === myColor
             ? `❄️ «Снежная Буря»: ${frozenCount} фигур противника закованы в лёд на 1 ход!`
@@ -3948,6 +4293,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         case 'fire_trail':
+          animOpts.fxTheme = 'fire';
+          animOpts.label = '🔥 ОГНЕННЫЙ СЛЕД (2х)';
           if (targetSquare) {
             deckManager.addFireTrail(targetSquare, casterColor, 2, totalMovesCount);
             if (window.sounds) window.sounds.play('explosion');
@@ -3956,6 +4303,8 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'coronation':
+          animOpts.fxTheme = 'crown';
+          animOpts.label = '👑 КОРОНАЦИЯ ➔ ♕!';
           if (targetSquare) {
             const p = game.get(targetSquare);
             if (p && p.color === casterColor && (p.type === 'r' || p.type === 'b' || p.type === 'n')) {
@@ -3973,6 +4322,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCardsHand();
     renderActiveDecrees();
     if (boardUI) boardUI.render();
+    playCardBoardAnimation(card, animOpts);
   }
 
   function vaporizeDoomsdayPawn(victimColor) {
@@ -3994,6 +4344,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (deckManager) deckManager.syncWithBoard(game);
       if (window.sounds) window.sounds.play('explosion');
       showToast(`⏳ «Судный День» настал: за пассивность пешка на ${targetPawnSq.toUpperCase()} стёрта в порошок!`, 6000);
+      playCardBoardAnimation({ icon: '⏳', name: 'Судный День' }, {
+        skipCastBeam: true,
+        targetSquare: targetPawnSq,
+        affectedSquares: [targetPawnSq],
+        fxTheme: 'fire',
+        label: '⏳ ИСПАРЕНИЕ!'
+      });
     }
   }
 
@@ -4150,6 +4507,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const targetFile = moveResult.to.charCodeAt(0) - 97;
       const targetRank = parseInt(moveResult.to[1], 10);
       let frozenAdj = 0;
+      const frozenAdjSq = [];
       for (let df = -1; df <= 1; df++) {
         for (let dr = -1; dr <= 1; dr++) {
           const f = targetFile + df;
@@ -4160,6 +4518,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const adjPiece = game.get(adjSq);
             if (adjPiece && adjPiece.color === opponent && adjPiece.type !== 'k') {
               deckManager.freezePiece(adjSq, opponent, 1, ply, 'frostmourne');
+              frozenAdjSq.push(adjSq);
               frozenAdj++;
             }
           }
@@ -4168,6 +4527,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (frozenAdj > 0) {
         if (window.sounds) window.sounds.play('freeze');
         showToast(`🗡️ «Ледяная Скорбь» заморозила ${frozenAdj} соседних фигур вокруг ${moveResult.to.toUpperCase()}!`);
+        playCardBoardAnimation({ icon: '🗡️', name: 'Ледяная Скорбь' }, {
+          skipCastBeam: true,
+          targetSquare: moveResult.to,
+          affectedSquares: frozenAdjSq,
+          paths: frozenAdjSq.map(s => ({ from: moveResult.to, to: s })),
+          fxTheme: 'ice',
+          label: `🗡️ ЗАМОРОЗКА ×${frozenAdj}`
+        });
       }
     }
 
@@ -4179,6 +4546,13 @@ document.addEventListener('DOMContentLoaded', () => {
         game.load(game.fen());
         deckManager.syncWithBoard(game);
         if (window.sounds) window.sounds.play('explosion');
+        playCardBoardAnimation({ icon: '🔥', name: 'Огненный След' }, {
+          skipCastBeam: true,
+          targetSquare: moveResult.to,
+          affectedSquares: [moveResult.to],
+          fxTheme: 'fire',
+          label: '🔥 СГОРЕЛА!'
+        });
         if (movedColor === myColor) {
           showToast(`🔥 «Огненный След»: ваша фигура на ${moveResult.to.toUpperCase()} сгорела дотла в бушующем пламени!`, 5000);
         } else {
@@ -4194,6 +4568,13 @@ document.addEventListener('DOMContentLoaded', () => {
       delete deckManager.deadlyPoisons[moveResult.to];
       deckManager.syncWithBoard(game);
       if (window.sounds) window.sounds.play('curse_trigger');
+      playCardBoardAnimation({ icon: '🧪', name: 'Смертельный Яд' }, {
+        skipCastBeam: true,
+        targetSquare: moveResult.to,
+        affectedSquares: [moveResult.to],
+        fxTheme: 'poison',
+        label: '🧪 ОТРАВЛЕН!'
+      });
       if (movedColor === myColor) {
         showToast(`🧪 «Смертельный Яд»: ваша нападавшая фигура на ${moveResult.to.toUpperCase()} погибла от яда взятой пешки!`, 5000);
       } else {
@@ -4211,6 +4592,13 @@ document.addEventListener('DOMContentLoaded', () => {
       );
       if (dIdx !== -1) deckManager.activeDecrees.splice(dIdx, 1);
       if (window.sounds) window.sounds.play('freeze');
+      playCardBoardAnimation({ icon: '☠️', name: 'Чёрная Метка' }, {
+        skipCastBeam: true,
+        targetSquare: moveResult.to,
+        affectedSquares: [moveResult.to],
+        fxTheme: 'ice',
+        label: '☠️ ЛОВУШКА!'
+      });
       if (movedColor === myColor) {
         showToast(`☠️ «Чёрная Метка»: ваша фигура наступила на проклятую клетку ${moveResult.to.toUpperCase()} и заморожена!`, 4500);
       } else {
@@ -4968,7 +5356,18 @@ document.addEventListener('DOMContentLoaded', () => {
     stopTimer();
     stopTurnTimer();
     hideCardHistoryTooltip();
-    window.sounds.play('gameover');
+    if (window.sounds) {
+      const lowerTitle = (title || '').toLowerCase();
+      const lowerDesc = (desc || '').toLowerCase();
+      const myWord = myColor === 'w' ? 'белые' : 'чёрные';
+      if (lowerTitle.includes('ничья')) {
+        window.sounds.play('draw');
+      } else if (lowerTitle.includes('пораж') || (lowerDesc.includes('побед') && !lowerDesc.includes(myWord))) {
+        window.sounds.play('defeat');
+      } else {
+        window.sounds.play('victory');
+      }
+    }
     gameOverTitle.textContent = title;
     gameOverDesc.textContent = desc;
     modalGameOver.classList.remove('hidden');

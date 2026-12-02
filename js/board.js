@@ -50,6 +50,7 @@ class ChessBoardUI {
     this.container.innerHTML = `
       <div class="chess-board-wrapper">
         <div class="chess-board" id="board-grid"></div>
+        <div class="board-fx-layer" id="board-fx-layer"></div>
         <div class="promotion-modal hidden" id="promotion-modal">
           <div class="promotion-dialog">
             <div class="promotion-title">Выберите фигуру</div>
@@ -60,6 +61,7 @@ class ChessBoardUI {
     `;
 
     this.boardGrid = this.container.querySelector('#board-grid');
+    this.fxLayer = this.container.querySelector('#board-fx-layer');
     this.promotionModal = this.container.querySelector('#promotion-modal');
     this.promotionChoices = this.container.querySelector('#promotion-choices');
 
