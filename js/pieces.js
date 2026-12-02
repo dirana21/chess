@@ -1,4 +1,4 @@
-// SVG piece definitions (Lichess cburnett set)
+// SVG piece definitions: Classic (Lichess cburnett) + Custom Arcane Fantasy set for Card Chess
 const PIECE_SVGS = {
   "bB": "<svg xmlns=\"http://www.w3.org/2000/svg\" style=\"color-scheme:light only\" width=\"45\" height=\"45\" viewBox=\"0 0 45 45\"><g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><g fill=\"#000\" stroke-linecap=\"butt\"><path d=\"M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 0 0 1.6.5 3 2-.7 1-1.6 1-3 .5-3.4-1-10.1.5-13.5-1-3.4 1.5-10.1 0-13.5 1-1.4.5-2.3.5-3-.5 1.4-2 3-2 3-2z\"/><path d=\"M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z\"/><path d=\"M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z\"/></g><path stroke=\"#ececec\" stroke-linejoin=\"miter\" d=\"M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5\"/></g></svg>",
   "bK": "<svg xmlns=\"http://www.w3.org/2000/svg\" style=\"color-scheme:light only\" viewBox=\"0 0 45 45\"><g fill=\"none\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path stroke-linejoin=\"miter\" d=\"M22.5 11.6V6\"/><path fill=\"#000\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" d=\"M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5\"/><path fill=\"#000\" d=\"M11.5 37a22.3 22.3 0 0 0 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z\"/><path stroke-linejoin=\"miter\" d=\"M20 8h5\"/><path stroke=\"#ececec\" d=\"M32 29.5s8.5-4 6-9.7C34.1 14 25 18 22.5 24.6v2.1-2.1C20 18 9.9 14 7 19.9c-2.5 5.6 4.8 9 4.8 9\"/><path stroke=\"#ececec\" d=\"M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0\"/></g></svg>",
@@ -14,13 +14,182 @@ const PIECE_SVGS = {
   "wR": "<svg xmlns=\"http://www.w3.org/2000/svg\" style=\"color-scheme:light only\" width=\"45\" height=\"45\" viewBox=\"0 0 45 45\"><g fill=\"#fff\" fill-rule=\"evenodd\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"><path stroke-linecap=\"butt\" d=\"M9 39h27v-3H9zm3-3v-4h21v4zm-1-22V9h4v2h5V9h5v2h5V9h4v5\"/><path d=\"m34 14-3 3H14l-3-3\"/><path stroke-linecap=\"butt\" stroke-linejoin=\"miter\" d=\"M31 17v12.5H14V17\"/><path d=\"m31 29.5 1.5 2.5h-20l1.5-2.5\"/><path fill=\"none\" stroke-linejoin=\"miter\" d=\"M11 14h23\"/></g></svg>"
 };
 
-function getPieceSvg(type, color) {
+// Custom Arcane / Hearthstone Fantasy Piece Set (Sunforge Order vs Shadow Citadel)
+const ARCANE_PIECE_SVGS = {
+  // White Pawn: Shield-Bearer Templar Squire
+  "wP": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#291807" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#d97706" d="M11 39h23l-1.5-3.5h-20z"/>
+      <path fill="#fef3c7" d="M12.5 35.5c1-6 4.5-9.5 10-9.5s9 3.5 10 9.5z"/>
+      <path fill="#fbbf24" d="M15.5 25c2.2 1.6 11.8 1.6 14 0l-1.8-3.2H17.3z"/>
+      <path fill="#fffbeb" d="M22.5 8.5c-3.4 0-6 2.7-6 6.2 0 2.7 1.7 5 4 5.9h4c2.3-.9 4-3.2 4-5.9 0-3.5-2.6-6.2-6-6.2z"/>
+      <path fill="#f59e0b" d="M22.5 6.2l2.2 2.8h-4.4z"/>
+      <path fill="none" stroke="#92400e" stroke-width="1.2" d="M19 14.5h7M22.5 11.5v5.5"/>
+      <polygon fill="#38bdf8" stroke="#0369a1" stroke-width="1.1" points="22.5,27 25.5,30 22.5,33.5 19.5,30"/>
+    </g>
+  </svg>`,
+
+  // White Rook: Sunforge Runic Bastion
+  "wR": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#291807" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#d97706" d="M8.5 39.5h28v-3.5h-28z"/>
+      <path fill="#fde68a" d="M11 36l2-3h19l2 3z"/>
+      <path fill="#fffbeb" d="M13.5 17.5h18V33h-18z"/>
+      <path fill="#f59e0b" d="M10.5 14h24l-3 3.5h-18z"/>
+      <path fill="#fffbeb" d="M10.5 14V8h4.5v2.5h4.5V8h6v2.5H30V8h4.5v6z"/>
+      <path fill="#d97706" d="M19 33v-6.5a3.5 3.5 0 0 1 7 0V33z"/>
+      <polygon fill="#38bdf8" stroke="#0369a1" stroke-width="1.1" points="22.5,19 24.8,21.5 22.5,24 20.2,21.5"/>
+      <path fill="none" stroke="#b45309" stroke-width="1.1" d="M14 21h4M27 21h4M14 28h3.5M27.5 28H31"/>
+    </g>
+  </svg>`,
+
+  // White Knight: Royal Sun-Griffin Charger
+  "wN": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#291807" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#d97706" d="M10 39.5h26.5l-1.5-3.5H11.5z"/>
+      <path fill="#fffbeb" d="M14 36c0-8.5 7.5-7 7.5-17.5-2.8 1.5-5.5 5-8.5 5.5-2.6.4-4-1.3-3.5-3.6.7-3 5-9 6.5-11.4l.2-3 2.8 2.1c1.8-.9 3.6-1 5.5-.4l2-2.7 1.3 3.5c6 3.5 9.5 12 9 27.5z"/>
+      <path fill="#fbbf24" d="M26 11c5 3.2 8 10.5 7.7 25h2.8C37 20.5 33.5 12 27.5 8.5z"/>
+      <path fill="#fde68a" d="M14.5 27.5c4.5-2 10.5-1.5 14 1.5l-2.5 3.5c-3.5-1.8-8-1.5-11.5-.5z"/>
+      <polygon fill="#38bdf8" stroke="#0369a1" stroke-width="1" points="16.2,15.5 18.2,14.5 17.5,16.8"/>
+      <path fill="none" stroke="#b45309" stroke-width="1.2" d="M22.5 13.5c3 2.5 5 6.5 5.5 11.5"/>
+    </g>
+  </svg>`,
+
+  // White Bishop: Archmage Solar Cleric
+  "wB": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#291807" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#d97706" d="M9.5 39.5h26l-1.5-3.5H11z"/>
+      <path fill="#fbbf24" d="M13 36c3-1.2 16-1.2 19 0l-2-3.5H15z"/>
+      <path fill="#fffbeb" d="M15.5 32.5c-2.2-5.5-1.8-13.5 7-20.5 8.8 7 9.2 15 7 20.5z"/>
+      <circle fill="#fbbf24" cx="22.5" cy="8.2" r="2.6"/>
+      <path fill="#38bdf8" stroke="#0369a1" stroke-width="1.1" d="M22.5 16.5l3.2 4.5-3.2 4.5-3.2-4.5z"/>
+      <path fill="none" stroke="#b45309" stroke-width="1.3" d="M18 28.5h9M22.5 11v4"/>
+      <path fill="#fde68a" d="M13 21.5c1.5-3.5 3.5-5.5 5-6.5l1.2 2c-1.5 1-3 2.8-4 5.2zM32 21.5c-1.5-3.5-3.5-5.5-5-6.5l-1.2 2c1.5 1 3 2.8 4 5.2z"/>
+    </g>
+  </svg>`,
+
+  // White Queen: Celestial Sun Empress
+  "wQ": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#291807" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#d97706" d="M10 39.5h25l-1.5-3.5h-22z"/>
+      <path fill="#fde68a" d="M12 36c-1.5-3.5-.5-7 0-9.5h21c.5 2.5 1.5 6 0 9.5z"/>
+      <path fill="#fffbeb" d="M11 26.5L6.5 13l7.5 8.5L16.5 9.5l6 12L28.5 9.5 31 21.5 38.5 13 34 26.5z"/>
+      <circle fill="#fbbf24" cx="6.2" cy="11.5" r="2.1"/>
+      <circle fill="#fbbf24" cx="16.2" cy="8.2" r="2.2"/>
+      <circle fill="#38bdf8" stroke="#0369a1" cx="22.5" cy="7" r="2.5"/>
+      <circle fill="#fbbf24" cx="28.8" cy="8.2" r="2.2"/>
+      <circle fill="#fbbf24" cx="38.8" cy="11.5" r="2.1"/>
+      <polygon fill="#38bdf8" stroke="#0369a1" stroke-width="1.1" points="22.5,27.5 25.5,31 22.5,34.5 19.5,31"/>
+      <path fill="none" stroke="#b45309" stroke-width="1.2" d="M12.5 29.5c6-1.5 14-1.5 20 0"/>
+    </g>
+  </svg>`,
+
+  // White King: Sovereign Paladin Monarch
+  "wK": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#291807" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#fbbf24" d="M21 5h3v3h3v2.5h-3V13h-3v-2.5h-3V8h3z"/>
+      <path fill="#d97706" d="M10.5 39.5h24l-1-3.5h-22z"/>
+      <path fill="#fffbeb" d="M11.5 36v-7c-6-4-6.5-10.5-2-13.5 4.2-2.8 10.5-.5 13 5.5 2.5-6 8.8-8.3 13-5.5 4.5 3 4 9.5-2 13.5v7z"/>
+      <path fill="#fbbf24" d="M22.5 24.5c2.2-3.5 4-7 2.5-10.5-.8-1.5-4.2-1.5-5 0-1.5 3.5.3 7 2.5 10.5z"/>
+      <path fill="#fde68a" d="M12 31.5c6-2 15-2 21 0v4.5c-6-1.8-15-1.8-21 0z"/>
+      <polygon fill="#38bdf8" stroke="#0369a1" stroke-width="1.1" points="22.5,26.5 25.2,29.5 22.5,32.5 19.8,29.5"/>
+    </g>
+  </svg>`,
+
+  // Black Pawn: Horned Void Cultist
+  "bP": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#e2e8f0" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#1e1b2e" d="M11 39h23l-1.5-3.5h-20z"/>
+      <path fill="#0f172a" d="M12.5 35.5c1-6 4.5-9.5 10-9.5s9 3.5 10 9.5z"/>
+      <path fill="#4c1d95" stroke="#c084fc" d="M15.5 25c2.2 1.6 11.8 1.6 14 0l-1.8-3.2H17.3z"/>
+      <path fill="#1e1b2e" d="M16.5 14.5c0-3.2 2.5-6 6-6s6 2.8 6 6c0 2.7-1.6 5-3.8 5.9h-4.4c-2.2-.9-3.8-3.2-3.8-5.9z"/>
+      <path fill="#581c87" stroke="#c084fc" d="M17.5 11.5L14.5 6.5l4.8 3.1M27.5 11.5l3-5-4.8 3.1"/>
+      <polygon fill="#ef4444" stroke="#fca5a5" stroke-width="0.9" points="22.5,27 25.2,30 22.5,33.2 19.8,30"/>
+      <path fill="none" stroke="#f43f5e" stroke-width="1.5" d="M19.5 15.2h6"/>
+    </g>
+  </svg>`,
+
+  // Black Rook: Dread Obsidian Citadel
+  "bR": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#cbd5e1" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#1e1b2e" d="M8.5 39.5h28v-3.5h-28z"/>
+      <path fill="#312e4a" d="M11 36l2-3h19l2 3z"/>
+      <path fill="#0f172a" d="M13.5 17.5h18V33h-18z"/>
+      <path fill="#4c1d95" stroke="#c084fc" d="M10.5 14h24l-3 3.5h-18z"/>
+      <path fill="#1e1b2e" d="M10.5 14V6.5l3.5 3h2V8h5v2.5h3V8h5v1.5h2l3.5-3V14z"/>
+      <path fill="#7f1d1d" stroke="#f87171" d="M19 33v-6.5l3.5-3 3.5 3V33z"/>
+      <polygon fill="#c084fc" stroke="#f5d0fe" stroke-width="0.9" points="22.5,18.2 24.5,20.5 22.5,22.8 20.5,20.5"/>
+    </g>
+  </svg>`,
+
+  // Black Knight: Nightmare Dreadsteed
+  "bN": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#cbd5e1" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#1e1b2e" d="M10 39.5h26.5l-1.5-3.5H11.5z"/>
+      <path fill="#0f172a" d="M14 36c0-8.5 7.5-7 7.5-17.5-2.8 1.5-5.5 5-8.5 5.5-2.6.4-4-1.3-3.5-3.6.7-3 5-9 6.5-11.4l-.8-3.8 3.8 2.9c1.8-.9 3.6-1 5.5-.4l2.5-3.2 1 4c6 3.5 9.5 12 8.8 27.5z"/>
+      <path fill="#4c1d95" stroke="#c084fc" d="M26 11c5 3.2 8 10.5 7.7 25h2.8C37 20.5 33.5 12 27.5 8.5z"/>
+      <path fill="#312e4a" d="M14.5 27.5c4.5-2 10.5-1.5 14 1.5l-2.5 3.5c-3.5-1.8-8-1.5-11.5-.5z"/>
+      <polygon fill="#ef4444" stroke="#fca5a5" stroke-width="0.9" points="16,15.5 18.4,14.5 17.5,17"/>
+      <path fill="none" stroke="#c084fc" stroke-width="1.2" d="M22.5 13.5c3 2.5 5 6.5 5.5 11.5"/>
+    </g>
+  </svg>`,
+
+  // Black Bishop: Void Warlock Prelate
+  "bB": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#cbd5e1" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#1e1b2e" d="M9.5 39.5h26l-1.5-3.5H11z"/>
+      <path fill="#4c1d95" stroke="#c084fc" d="M13 36c3-1.2 16-1.2 19 0l-2-3.5H15z"/>
+      <path fill="#0f172a" d="M15.5 32.5c-2.2-5.5-1.8-13.5 7-21.5 8.8 8 9.2 16 7 21.5z"/>
+      <polygon fill="#ef4444" stroke="#fca5a5" points="22.5,5.5 25,9.2 22.5,11.5 20,9.2"/>
+      <polygon fill="#c084fc" stroke="#f5d0fe" stroke-width="1" points="22.5,17 25.5,21.5 22.5,26 19.5,21.5"/>
+      <path fill="none" stroke="#f43f5e" stroke-width="1.3" d="M18 29h9M19.5 15.5l6 6"/>
+    </g>
+  </svg>`,
+
+  // Black Queen: Shadow Sorceress Queen
+  "bQ": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#cbd5e1" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#1e1b2e" d="M10 39.5h25l-1.5-3.5h-22z"/>
+      <path fill="#312e4a" d="M12 36c-1.5-3.5-.5-7 0-9.5h21c.5 2.5 1.5 6 0 9.5z"/>
+      <path fill="#0f172a" d="M11 26.5L6.5 12l7.5 9.5L16.5 8.5l6 13 6-13L31 21.5 38.5 12 34 26.5z"/>
+      <polygon fill="#c084fc" stroke="#f5d0fe" stroke-width="0.9" points="6.2,9 8,12 6.2,14 4.4,12"/>
+      <polygon fill="#c084fc" stroke="#f5d0fe" stroke-width="0.9" points="16.3,6 18.1,8.8 16.3,10.8 14.5,8.8"/>
+      <polygon fill="#ef4444" stroke="#fca5a5" stroke-width="1" points="22.5,4.8 24.8,8 22.5,10.8 20.2,8"/>
+      <polygon fill="#c084fc" stroke="#f5d0fe" stroke-width="0.9" points="28.7,6 30.5,8.8 28.7,10.8 26.9,8.8"/>
+      <polygon fill="#c084fc" stroke="#f5d0fe" stroke-width="0.9" points="38.8,9 40.6,12 38.8,14 37,12"/>
+      <polygon fill="#ef4444" stroke="#fca5a5" stroke-width="1" points="22.5,27.5 25.5,31 22.5,34.5 19.5,31"/>
+      <path fill="none" stroke="#c084fc" stroke-width="1.2" d="M12.5 29.5c6-1.5 14-1.5 20 0"/>
+    </g>
+  </svg>`,
+
+  // Black King: Dread Lich Overlord
+  "bK": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">
+    <g stroke="#cbd5e1" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#ef4444" stroke="#fca5a5" d="M22.5 4.8l2.5 4-1.3 4.2h-2.4L20 8.8z"/>
+      <path fill="#1e1b2e" d="M10.5 39.5h24l-1-3.5h-22z"/>
+      <path fill="#0f172a" d="M11.5 36v-7c-6-4-6.5-10.5-2-13.5 4.2-2.8 10.5-.5 13 5.5 2.5-6 8.8-8.3 13-5.5 4.5 3 4 9.5-2 13.5v7z"/>
+      <path fill="#4c1d95" stroke="#c084fc" d="M15.5 15.5l-3.2-5 5.2 2.8M29.5 15.5l3.2-5-5.2 2.8"/>
+      <path fill="#312e4a" d="M12 31.5c6-2 15-2 21 0v4.5c-6-1.8-15-1.8-21 0z"/>
+      <polygon fill="#ef4444" stroke="#fca5a5" stroke-width="1" points="22.5,25.5 25.5,29 22.5,32.5 19.5,29"/>
+    </g>
+  </svg>`
+};
+
+if (typeof window !== 'undefined') {
+  window.activePieceTheme = window.activePieceTheme || 'classic';
+}
+
+function getPieceSvg(type, color, theme = null) {
   const code = (color === 'w' ? 'w' : 'b') + type.toUpperCase();
+  const resolvedTheme = theme || (typeof window !== 'undefined' ? window.activePieceTheme : 'classic');
+  if (resolvedTheme === 'arcane' && ARCANE_PIECE_SVGS[code]) {
+    return ARCANE_PIECE_SVGS[code];
+  }
   return PIECE_SVGS[code] || '';
 }
 
-function getPieceDataUrl(type, color) {
-  const svg = getPieceSvg(type, color);
+function getPieceDataUrl(type, color, theme = null) {
+  const svg = getPieceSvg(type, color, theme);
   if (!svg) return '';
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }

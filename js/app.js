@@ -2476,18 +2476,26 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderCardsHand() {
     const boardSec = document.querySelector('.game-board-section');
     if (gameVariant !== 'cards') {
+      if (typeof window !== 'undefined') window.activePieceTheme = 'classic';
       if (btnOpenCardsInv) btnOpenCardsInv.classList.add('hidden');
       if (hudNextCardTimer) hudNextCardTimer.classList.add('hidden');
       if (activeDecreesContainer) activeDecreesContainer.classList.add('hidden');
-      if (boardSec) boardSec.classList.add('classic-mode');
+      if (boardSec) {
+        boardSec.classList.add('classic-mode');
+        boardSec.classList.remove('cards-mode');
+      }
       closeCardsInventory();
       return;
     }
 
+    if (typeof window !== 'undefined') window.activePieceTheme = 'arcane';
     if (btnOpenCardsInv) btnOpenCardsInv.classList.remove('hidden');
     if (hudNextCardTimer) hudNextCardTimer.classList.remove('hidden');
     if (activeDecreesContainer) activeDecreesContainer.classList.remove('hidden');
-    if (boardSec) boardSec.classList.remove('classic-mode');
+    if (boardSec) {
+      boardSec.classList.remove('classic-mode');
+      boardSec.classList.add('cards-mode');
+    }
 
     updateManaDisplay();
 
@@ -5466,6 +5474,14 @@ document.addEventListener('DOMContentLoaded', () => {
     chatMessagesEl.innerHTML = '';
 
     gameVariant = config.variant || gameVariantSelect.value;
+    if (typeof window !== 'undefined') {
+      window.activePieceTheme = (gameVariant === 'cards') ? 'arcane' : 'classic';
+    }
+    const boardSecInit = document.querySelector('.game-board-section');
+    if (boardSecInit) {
+      boardSecInit.classList.toggle('cards-mode', gameVariant === 'cards');
+      boardSecInit.classList.toggle('classic-mode', gameVariant !== 'cards');
+    }
     deckManager.reset();
     deckManager.turnState.onTurnStart('w', 0);
     totalMovesCount = 0;
