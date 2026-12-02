@@ -175,6 +175,56 @@ const ARCANE_PIECE_SVGS = {
   </svg>`
 };
 
+const PIECE_PALETTES = {
+  gold: {
+    // Burnished Imperial Gold vs Onyx Legion
+    '#fffbeb': '#fef9c3',
+    '#fef3c7': '#fef08a',
+    '#fde68a': '#fde047',
+    '#fbbf24': '#eab308',
+    '#f59e0b': '#ca8a04',
+    '#d97706': '#a16207',
+    '#38bdf8': '#10b981',
+    '#0369a1': '#047857',
+    '#4c1d95': '#b45309',
+    '#c084fc': '#fcd34d',
+    '#f5d0fe': '#fef08a',
+    '#312e4a': '#3f3f46',
+    '#1e1b2e': '#18181b',
+    '#ef4444': '#f59e0b',
+    '#fca5a5': '#fde68a',
+    '#f43f5e': '#fbbf24'
+  },
+  frost: {
+    // Glacial Pearl vs Abyssal Cryo
+    '#fffbeb': '#f0f9ff',
+    '#fef3c7': '#e0f2fe',
+    '#fde68a': '#bae6fd',
+    '#fbbf24': '#7dd3fc',
+    '#f59e0b': '#38bdf8',
+    '#d97706': '#0284c7',
+    '#291807': '#0c4a6e',
+    '#92400e': '#0369a1',
+    '#b45309': '#0284c7',
+    '#38bdf8': '#22d3ee',
+    '#0369a1': '#0891b2',
+    '#4c1d95': '#0369a1',
+    '#c084fc': '#38bdf8',
+    '#f5d0fe': '#bae6fd',
+    '#312e4a': '#1e293b',
+    '#1e1b2e': '#0f172a',
+    '#ef4444': '#06b6d4',
+    '#fca5a5': '#a5f3fc',
+    '#f43f5e': '#38bdf8'
+  }
+};
+
+function applyPiecePalette(svg, palette) {
+  if (!svg || !palette) return svg;
+  const pattern = new RegExp(Object.keys(palette).map(k => k.replace('#', '\\#')).join('|'), 'gi');
+  return svg.replace(pattern, (match) => palette[match.toLowerCase()] || match);
+}
+
 if (typeof window !== 'undefined') {
   window.activePieceTheme = window.activePieceTheme || 'classic';
 }
@@ -182,8 +232,11 @@ if (typeof window !== 'undefined') {
 function getPieceSvg(type, color, theme = null) {
   const code = (color === 'w' ? 'w' : 'b') + type.toUpperCase();
   const resolvedTheme = theme || (typeof window !== 'undefined' ? window.activePieceTheme : 'classic');
-  if (resolvedTheme === 'arcane' && ARCANE_PIECE_SVGS[code]) {
-    return ARCANE_PIECE_SVGS[code];
+  if (ARCANE_PIECE_SVGS[code]) {
+    if (resolvedTheme === 'arcane') return ARCANE_PIECE_SVGS[code];
+    if (PIECE_PALETTES[resolvedTheme]) {
+      return applyPiecePalette(ARCANE_PIECE_SVGS[code], PIECE_PALETTES[resolvedTheme]);
+    }
   }
   return PIECE_SVGS[code] || '';
 }

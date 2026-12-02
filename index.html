@@ -13,7 +13,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Онлайн Шахматы — Играй с друзьями</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css?v=2.9.13">
+  <link rel="stylesheet" href="css/style.css?v=2.9.14">
   <link rel="icon" href="assets/pieces/wK.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 </head>
@@ -44,6 +44,18 @@
       <div class="lobby-card">
         <h1 class="lobby-hero-title">Сетевые Шахматы</h1>
         <p class="lobby-subtitle">Создайте комнату, отправьте ссылку другу и начните партию прямо в браузере без регистрации!</p>
+
+        <!-- Wallet, Free Coins & Skins Shop Bar -->
+        <div class="lobby-monetization-bar" id="lobby-monetization-bar">
+          <div class="lobby-wallet-left">
+            <span class="coins-pill" title="Монеты за партии и просмотр рекламы">🪙 <span id="lobby-coins-balance">100</span></span>
+            <span id="lobby-vip-pill" class="vip-status-pill hidden">👑 VIP Без рекламы</span>
+          </div>
+          <div class="lobby-wallet-actions">
+            <button id="btn-watch-ad-coins" class="btn-free-coins" type="button" title="Получить +60 монет за короткую рекламу">🎬 +60 🪙</button>
+            <button id="btn-open-shop" class="btn-shop-open" type="button" title="Темы доски, стили фигур, VIP и слоты колод">🛍️ Магазин</button>
+          </div>
+        </div>
 
         <!-- Common Game Settings -->
         <div class="settings-grid">
@@ -164,6 +176,15 @@
             <span class="rules-banner-arrow">➔</span>
           </button>
         </div>
+
+        <!-- Lobby Ad Banner (Only shown in Main Menu when VIP is inactive) -->
+        <div id="lobby-ad-banner" class="lobby-ad-banner">
+          <div class="lobby-ad-left">
+            <span class="ad-tag">РЕКЛАМА</span>
+            <span class="lobby-ad-text" id="lobby-ad-text">AdMob Баннер (показывается только в меню, доска всегда чистая)</span>
+          </div>
+          <button id="btn-banner-remove-ads" class="btn-ad-remove-mini" type="button">👑 Убрать</button>
+        </div>
       </div>
     </main>
 
@@ -218,6 +239,7 @@
                   <button id="menu-item-flip" class="menu-item">🔄 Повернуть доску</button>
                   <div class="menu-divider"></div>
                   <button id="menu-item-rules" class="menu-item">📖 Справка и карты</button>
+                  <button id="menu-item-shop" class="menu-item">🛍️ Магазин и VIP</button>
                   <button id="menu-item-logs" class="menu-item">📋 Сетевые логи</button>
                   <button id="menu-item-sound" class="menu-item">🔊 Звук: Вкл</button>
                   <div class="menu-divider"></div>
@@ -411,6 +433,7 @@
             </div>
           </div>
           <div class="inv-header-actions">
+            <button id="btn-bot-mulligan" class="btn-bot-mulligan hidden" title="Пересдать карты в руке (1 раз за партию против ИИ)">🎬 Пересдать руку</button>
             <button id="btn-open-rules-inv" class="btn-inv-rules" title="Справка по всем картам">📖 Книга карт</button>
             <button id="btn-close-inventory" class="btn-close-inv" title="Закрыть инвентарь (Esc)">✕</button>
           </div>
@@ -508,6 +531,10 @@
         <div class="gameover-trophy">🏆</div>
         <h2 id="gameover-title">Партия завершена</h2>
         <p id="gameover-desc" class="gameover-desc">Шах и мат</p>
+        <div id="gameover-reward-box" class="gameover-reward-box">
+          <div id="gameover-coins-earned" class="gameover-coins-line">🪙 Награда за партию: +25 монет</div>
+          <button id="btn-double-reward-ad" class="btn-double-reward" type="button">🎬 Удвоить награду (+50 🪙 за рекламу)</button>
+        </div>
         <div class="modal-actions">
           <button id="btn-rematch" class="btn btn-primary btn-block">🔄 Сыграть реванш</button>
           <button id="btn-return-lobby" class="btn btn-outline btn-block mt-2">В главное меню</button>
@@ -891,6 +918,64 @@
       </div>
     </div>
 
+    <!-- Shop & VIP Monetization Modal -->
+    <div id="modal-shop" class="modal-backdrop hidden" style="z-index: 2800;">
+      <div class="modal-card shop-modal-card">
+        <div class="shop-header">
+          <div class="shop-header-title">
+            <h3>🛍️ Магазин тем и VIP</h3>
+            <span class="coins-pill">🪙 <span id="shop-coins-balance">100</span></span>
+          </div>
+          <button id="btn-close-shop" class="btn-icon" title="Закрыть">✕</button>
+        </div>
+        <div class="shop-scroll-body">
+          <!-- VIP / Remove Ads Card -->
+          <div class="shop-vip-banner" id="shop-vip-banner">
+            <div class="shop-vip-info">
+              <h4>👑 VIP «Без рекламы» (<span id="shop-vip-price">2,99 $</span>)</h4>
+              <p>Отключает все рекламные баннеры и паузы после партий, открывает все темы доски, стили фигур и безлимитные слоты колод.</p>
+            </div>
+            <div class="shop-vip-actions">
+              <button id="btn-buy-vip" class="btn btn-primary" type="button">Купить VIP</button>
+              <button id="btn-shop-watch-ad-coins" class="btn-free-coins" type="button">🎬 +60 🪙</button>
+            </div>
+          </div>
+
+          <!-- Extra Custom Deck Slots -->
+          <div class="shop-vip-banner" style="background: rgba(99, 102, 241, 0.14); border-color: rgba(129, 140, 248, 0.45);">
+            <div class="shop-vip-info">
+              <h4 style="color:#c7d2fe;">📚 Слоты своих колод: <span id="shop-deck-slots-val">2</span></h4>
+              <p>Откройте дополнительный слот для сохранения новой авторской колоды из 30 карт.</p>
+            </div>
+            <div class="shop-vip-actions">
+              <button id="btn-unlock-slot-coins" class="shop-btn-mini coin-buy" type="button">+1 слот (90 🪙)</button>
+              <button id="btn-unlock-slot-ad" class="shop-btn-mini ad-buy" type="button">🎬 За рекламу</button>
+            </div>
+          </div>
+
+          <h4 class="shop-section-title">♟️ Стили шахматных фигур</h4>
+          <div id="shop-pieces-grid" class="shop-grid"></div>
+
+          <h4 class="shop-section-title">🪵 Оформление доски</h4>
+          <div id="shop-boards-grid" class="shop-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Built-in Web Ad Preview Modal (Used in browser when native AdMob SDK is not attached) -->
+    <div id="modal-ad-simulator" class="modal-backdrop hidden" style="z-index: 4500;">
+      <div class="modal-card ad-sim-card">
+        <div class="ad-sim-badge" id="ad-sim-badge">РЕКЛАМНЫЙ БЛОК (ADMOB PREVIEW)</div>
+        <h3 id="ad-sim-title" style="color:#fff;margin:0 0 0.35rem;">Просмотр рекламы</h3>
+        <p id="ad-sim-desc" style="color:#94a3b8;font-size:0.86rem;margin:0;">Досмотрите ролик до конца, чтобы получить награду.</p>
+        <div class="ad-sim-progress-track">
+          <div id="ad-sim-progress-fill" class="ad-sim-progress-fill"></div>
+        </div>
+        <div id="ad-sim-timer" style="color:#38bdf8;font-weight:800;font-size:0.95rem;margin-bottom:0.85rem;">Осталось: 4 сек</div>
+        <button id="btn-ad-sim-action" class="btn btn-outline btn-block" type="button">Закрыть (без награды)</button>
+      </div>
+    </div>
+
     <!-- Toast Notifications Container -->
     <div id="toast-container" class="toast-container"></div>
 
@@ -909,16 +994,17 @@
   </div>
 
   <!-- Dependencies with version cache-busting -->
-  <script src="js/logger.js?v=2.9.13"></script>
-  <script src="js/chess.js?v=2.9.13"></script>
-  <script src="js/peerjs.min.js?v=2.9.13"></script>
-  <script src="js/pieces.js?v=2.9.13"></script>
-  <script src="js/sounds.js?v=2.9.13"></script>
-  <script src="js/cards.js?v=2.9.13"></script>
-  <script src="js/decks.js?v=2.9.13"></script>
-  <script src="js/bot.js?v=2.9.13"></script>
-  <script src="js/network.js?v=2.9.13"></script>
-  <script src="js/board.js?v=2.9.13"></script>
-  <script src="js/app.js?v=2.9.13"></script>
+  <script src="js/logger.js?v=2.9.14"></script>
+  <script src="js/chess.js?v=2.9.14"></script>
+  <script src="js/peerjs.min.js?v=2.9.14"></script>
+  <script src="js/pieces.js?v=2.9.14"></script>
+  <script src="js/sounds.js?v=2.9.14"></script>
+  <script src="js/monetization.js?v=2.9.14"></script>
+  <script src="js/cards.js?v=2.9.14"></script>
+  <script src="js/decks.js?v=2.9.14"></script>
+  <script src="js/bot.js?v=2.9.14"></script>
+  <script src="js/network.js?v=2.9.14"></script>
+  <script src="js/board.js?v=2.9.14"></script>
+  <script src="js/app.js?v=2.9.14"></script>
 </body>
 </html>

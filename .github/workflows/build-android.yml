@@ -1,0 +1,128 @@
+name: Build Android APK / AAB (Capacitor + AdMob)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build output format'
+        required: true
+        default: 'debug-apk'
+        type: choice
+        options:
+          - debug-apk
+          - release-aab
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Capacitor & AdMob packages
+        run: npm install --no-audit --no-fund
+
+      - name: Inject live AdMob IDs from GitHub Secrets (if set)
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_REWARDED_ID: ${{ secrets.ADMOB_REWARDED_ID }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const appId = process.env.ADMOB_APP_ID;
+            if (appId) {
+              const cfg = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
+              cfg.plugins = cfg.plugins || {};
+              cfg.plugins.AdMob = { appId };
+              fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+              let mon = fs.readFileSync("js/monetization.js", "utf8");
+              mon = mon.replace(/useTestAds:\s*true/, "useTestAds: false");
+              mon = mon.replace(/ca-app-pub-3940256099942544~3347511713/g, appId);
+              if (process.env.ADMOB_BANNER_ID) mon = mon.replace(/ca-app-pub-3940256099942544\/6300978111/g, process.env.ADMOB_BANNER_ID);
+              if (process.env.ADMOB_INTERSTITIAL_ID) mon = mon.replace(/ca-app-pub-3940256099942544\/1033173712/g, process.env.ADMOB_INTERSTITIAL_ID);
+              if (process.env.ADMOB_REWARDED_ID) mon = mon.replace(/ca-app-pub-3940256099942544\/5224354917/g, process.env.ADMOB_REWARDED_ID);
+              fs.writeFileSync("js/monetization.js", mon);
+              console.log("Applied production AdMob IDs from secrets.");
+            } else {
+              console.log("No ADMOB_APP_ID secret set; building with Google AdMob official test IDs.");
+            }
+          '
+
+      - name: Build www/ & Generate Capacitor Android Project
+        run: |
+          npm run sync:web
+          npx cap add android
+          npx cap sync android
+
+      - name: Patch AndroidManifest.xml (AdMob App ID + Play Billing Permission)
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(manifestPath, "utf8");
+            const appId = process.env.ADMOB_APP_ID || "ca-app-pub-3940256099942544~3347511713";
+            if (!xml.includes("com.android.vending.BILLING")) {
+              xml = xml.replace("<manifest", "<manifest xmlns:tools=\"http://schemas.android.com/tools\"");
+              xml = xml.replace("</manifest>", "    <uses-permission android:name=\"com.android.vending.BILLING\" />\n</manifest>");
+            }
+            if (!xml.includes("com.google.android.gms.ads.APPLICATION_ID")) {
+              xml = xml.replace(
+                "</application>",
+                `        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${appId}" />\n    </application>`
+              );
+            }
+            fs.writeFileSync(manifestPath, xml);
+          '
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chess-nova-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Build Signed Release AAB (if keystore secrets configured)
+        if: inputs.build_type == 'release-aab' && secrets.ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          cd android
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file=release.keystore \
+            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+
+      - name: Upload Release AAB Artifact
+        if: inputs.build_type == 'release-aab' && secrets.ANDROID_KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: chess-nova-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
