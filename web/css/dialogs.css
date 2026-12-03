@@ -1,0 +1,52 @@
+/* Custom In-App Dialog Modal (Android WebView safe) */
+.app-dialog-card {
+  max-width: 400px;
+  width: 90vw;
+  text-align: center;
+  padding: 1.4rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.app-dialog-title {
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.app-dialog-message {
+  color: #cbd5e1;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.app-dialog-input {
+  width: 100%;
+  font-size: 1rem;
+  padding: 0.65rem 0.85rem;
+}
+
+.app-dialog-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.app-dialog-actions .btn {
+  flex: 1;
+  min-height: 44px;
+}
+
+.btn-danger-confirm {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #fff;
+  border: 1px solid #f87171;
+  font-weight: 700;
+}
+
+.btn-danger-confirm:hover {
+  background: linear-gradient(135deg, #f87171, #dc2626);
+}

@@ -1,0 +1,818 @@
+/* ==========================================================================
+   Hearthstone-style Card System & Animated Effects
+   ========================================================================== */
+
+/* Active Decrees & Traps HUD (Integrated into Sidebar) */
+.decrees-box {
+  background-color: var(--bg-card);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  border-radius: var(--radius);
+  overflow: visible !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.decrees-header {
+  background: linear-gradient(90deg, #2e1065, #1e1b4b) !important;
+  color: #c084fc !important;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.effects-count-badge {
+  background: #ea580c;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.1rem 0.45rem;
+  border-radius: 10px;
+  box-shadow: 0 0 8px rgba(234, 88, 12, 0.7);
+}
+
+.active-decrees-list {
+  padding: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 52px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.no-decrees-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+  padding: 0.4rem 0.2rem;
+}
+
+.no-decrees-icon {
+  font-size: 1.15rem;
+  opacity: 0.7;
+}
+
+/* Rich Effect Strip in Sidebar */
+.effect-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.effect-strip:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateX(2px);
+}
+
+.effect-strip.strip-enemy {
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.35), rgba(30, 27, 75, 0.2));
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+.effect-strip.strip-enemy:hover {
+  border-color: #ef4444;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+}
+
+.effect-strip.strip-friendly {
+  background: linear-gradient(90deg, rgba(88, 28, 135, 0.35), rgba(30, 27, 75, 0.2));
+  border-color: rgba(168, 85, 247, 0.55);
+}
+
+.effect-strip.strip-friendly:hover {
+  border-color: #c084fc;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+}
+
+.effect-strip.strip-freeze {
+  background: linear-gradient(90deg, rgba(12, 74, 110, 0.35), rgba(30, 27, 75, 0.2));
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.effect-strip.strip-freeze:hover {
+  border-color: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.effect-strip.strip-trap {
+  background: linear-gradient(90deg, rgba(124, 45, 18, 0.35), rgba(30, 27, 75, 0.2));
+  border-color: rgba(249, 115, 22, 0.55);
+}
+
+.effect-strip.strip-trap:hover {
+  border-color: #f97316;
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.35);
+}
+
+.strip-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.strip-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.strip-text-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.strip-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.strip-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.strip-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+
+.strip-enemy .strip-tag {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.strip-friendly .strip-tag {
+  background: rgba(168, 85, 247, 0.25);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+}
+
+.strip-freeze .strip-tag {
+  background: rgba(56, 189, 248, 0.25);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+}
+
+.strip-trap .strip-tag {
+  background: rgba(249, 115, 22, 0.25);
+  color: #fed7aa;
+  border: 1px solid rgba(249, 115, 22, 0.4);
+}
+
+.strip-desc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strip-right {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.strip-timer {
+  background: rgba(255, 255, 255, 0.12);
+  padding: 0.15rem 0.45rem;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.strip-arrow {
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Fallback Decree Badge */
+.decree-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: rgba(0, 0, 0, 0.65);
+  border: 1.5px solid #a855f7;
+  padding: 0.35rem 0.65rem;
+  border-radius: 18px;
+  font-size: 0.8rem;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+/* ==========================================================================
+   Cinematic Active Effect Detail Modal
+   ========================================================================== */
+.effect-details-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.effect-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 8, 7, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.effect-modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+  background: #171513;
+  border: 1.5px solid rgba(168, 85, 247, 0.6);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(168, 85, 247, 0.35);
+  padding: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: modal-zoom-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  box-sizing: border-box;
+}
+
+@keyframes modal-zoom-in {
+  from { opacity: 0; transform: scale(0.92) translateY(12px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.effect-modal-dialog.modal-enemy {
+  border-color: rgba(239, 68, 68, 0.8);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(239, 68, 68, 0.4);
+}
+
+.effect-modal-dialog.modal-freeze {
+  border-color: rgba(56, 189, 248, 0.8);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(56, 189, 248, 0.4);
+}
+
+.effect-modal-dialog.modal-trap {
+  border-color: rgba(249, 115, 22, 0.8);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(249, 115, 22, 0.4);
+}
+
+.effect-modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-bright);
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 2;
+}
+
+.effect-modal-close:hover {
+  background: rgba(239, 68, 68, 0.25);
+  border-color: #ef4444;
+  color: #fff;
+  transform: rotate(90deg);
+}
+
+/* Multi-effects switcher tabs (Below Header) */
+.effect-modal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding-bottom: 0.45rem;
+  padding-top: 0.1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.effect-modal-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.effect-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 12px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-muted);
+  cursor: pointer;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.effect-tab-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.effect-tab-pill.active {
+  background: #a855f7;
+  border-color: #c084fc;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+}
+
+.effect-tab-pill.active.tab-enemy {
+  background: #ef4444;
+  border-color: #f87171;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+}
+
+.effect-tab-pill.active.tab-freeze {
+  background: #0284c7;
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+}
+
+.effect-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-right: 2.5rem;
+}
+
+.effect-modal-icon-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.25), rgba(15, 23, 42, 0.7));
+  border: 1.5px solid #a855f7;
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
+  flex-shrink: 0;
+}
+
+.modal-enemy .effect-modal-icon-wrap {
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.25), rgba(15, 23, 42, 0.7));
+  border-color: #ef4444;
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+}
+
+.modal-freeze .effect-modal-icon-wrap {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.25), rgba(15, 23, 42, 0.7));
+  border-color: #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+}
+
+.modal-trap .effect-modal-icon-wrap {
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.25), rgba(15, 23, 42, 0.7));
+  border-color: #f97316;
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.4);
+}
+
+.effect-modal-icon {
+  font-size: 2.1rem;
+}
+
+.effect-modal-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.effect-modal-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  background: rgba(168, 85, 247, 0.25);
+  color: #e9d5ff;
+  border: 1px solid rgba(168, 85, 247, 0.5);
+}
+
+.modal-enemy .effect-modal-badge {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.modal-freeze .effect-modal-badge {
+  background: rgba(56, 189, 248, 0.25);
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.6);
+}
+
+.modal-trap .effect-modal-badge {
+  background: rgba(249, 115, 22, 0.25);
+  color: #fed7aa;
+  border-color: rgba(249, 115, 22, 0.6);
+}
+
+.effect-modal-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.effect-modal-duration-tag {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.effect-modal-duration-tag strong {
+  color: #a3e635;
+}
+
+.effect-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.effect-detail-card {
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.effect-card-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.effect-card-text {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #f1f5f9;
+}
+
+.effect-target-card {
+  border-left: 3px solid #60a5fa;
+}
+
+.effect-trigger-card {
+  border-left: 3px solid #facc15;
+  background: rgba(250, 204, 21, 0.05);
+}
+
+.effect-penalty-card {
+  border-left: 3px solid #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.effect-penalty-card .effect-card-text {
+  color: #fca5a5;
+}
+
+.effect-advice-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+}
+
+.advice-icon {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.advice-text {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #93c5fd;
+}
+
+.effect-modal-footer {
+  margin-top: 0.2rem;
+}
+
+.effect-btn-ok {
+  width: 100%;
+  padding: 0.65rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+}
+
+.effect-btn-ok:hover {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.55);
+  transform: translateY(-1px);
+}
+
+/* Targeting Mode Banner directly above Board */
+.targeting-banner {
+  width: var(--board-size, min(88vw, 440px));
+  max-width: 100%;
+  background: linear-gradient(90deg, #1e3a8a, #0369a1);
+  color: #fff;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius);
+  margin-bottom: 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 0 18px rgba(3, 105, 161, 0.6);
+  font-size: 0.84rem;
+  animation: slide-down 0.2s ease;
+  border: 1.5px solid #38bdf8;
+  box-sizing: border-box;
+}
+
+.targeting-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.targeting-icon {
+  font-size: 1.25rem;
+  animation: spin-target 2s infinite linear;
+}
+
+@keyframes spin-target {
+  0% { transform: rotate(0deg); }
+  50% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.btn-cancel-spell {
+  background-color: #ef4444;
+  color: #fff;
+  border: none;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-cancel-spell:hover {
+  background-color: #dc2626;
+}
+
+/* Board Multi-step Target Highlighting */
+.targetable-square {
+  outline: 3px dashed #38bdf8 !important;
+  outline-offset: -3px;
+  cursor: crosshair !important;
+  background-color: rgba(56, 189, 248, 0.25) !important;
+  animation: pulse-target 1s infinite alternate;
+}
+
+.targetable-knight {
+  outline: 3.5px solid #eab308 !important;
+  outline-offset: -3px;
+  background-color: rgba(234, 179, 8, 0.35) !important;
+  cursor: pointer !important;
+  animation: pulse-knight 1s infinite alternate !important;
+}
+
+@keyframes pulse-knight {
+  from { box-shadow: inset 0 0 10px #eab308; }
+  to { box-shadow: inset 0 0 20px #fde047, 0 0 12px #eab308; }
+}
+
+.targetable-pawn {
+  outline: 3.5px solid #22c55e !important;
+  outline-offset: -3px;
+  background-color: rgba(34, 197, 94, 0.35) !important;
+  cursor: pointer !important;
+  animation: pulse-pawn 1s infinite alternate !important;
+}
+
+@keyframes pulse-pawn {
+  from { box-shadow: inset 0 0 10px #22c55e; }
+  to { box-shadow: inset 0 0 20px #86efac, 0 0 12px #22c55e; }
+}
+
+.targeting-selected {
+  outline: 4px solid #fff !important;
+  outline-offset: -3px;
+  background-color: rgba(255, 255, 255, 0.45) !important;
+  z-index: 10;
+  animation: pulse-selected 0.8s infinite alternate;
+}
+
+@keyframes pulse-selected {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+.targetable-enemy {
+  outline: 3.5px dashed #ef4444 !important;
+  outline-offset: -3px;
+  background-color: rgba(239, 68, 68, 0.3) !important;
+  cursor: crosshair !important;
+}
+
+.targetable-empty {
+  outline: 3px dashed #38bdf8 !important;
+  outline-offset: -3px;
+  background-color: rgba(56, 189, 248, 0.2) !important;
+  cursor: pointer !important;
+}
+
+@keyframes pulse-target {
+  from { background-color: rgba(56, 189, 248, 0.15); }
+  to { background-color: rgba(56, 189, 248, 0.4); }
+}
+
+/* Board Overlays: Ice, Forbidden, Smoke */
+.frozen-square {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.6) 0%, rgba(14, 165, 233, 0.2) 100%) !important;
+}
+
+.ice-overlay {
+  position: absolute;
+  font-size: 1.4rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 6px #38bdf8);
+  animation: float-ice 2s infinite ease-in-out;
+}
+
+@keyframes float-ice {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(5deg); }
+}
+
+.forbidden-square {
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.5) 0%, rgba(127, 29, 29, 0.2) 100%) !important;
+}
+
+.divine-shield-square {
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.45) 0%, rgba(217, 119, 6, 0.15) 100%) !important;
+}
+
+.divine-shield-overlay {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 1.15rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 6px #fbbf24);
+  animation: float-shield 2s infinite ease-in-out;
+}
+
+@keyframes float-shield {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.iron-guard-square {
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.45) 0%, rgba(71, 85, 105, 0.15) 100%) !important;
+}
+
+.iron-guard-overlay {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 1.1rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 5px #94a3b8);
+}
+
+.poison-square {
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.45) 0%, rgba(20, 83, 45, 0.15) 100%) !important;
+}
+
+.poison-overlay {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-size: 1.1rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 6px #22c55e);
+}
+
+.frostmourne-square {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, rgba(14, 165, 233, 0.1) 100%) !important;
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.55);
+}
+
+.frostmourne-overlay {
+  position: absolute;
+  bottom: 2px;
+  left: 3px;
+  font-size: 1.05rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 6px #38bdf8);
+}
+
+.polymorph-square {
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.35) 0%, rgba(22, 163, 74, 0.12) 100%) !important;
+}
+
+.polymorph-overlay {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 1rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 5px #4ade80);
+}
+
+.forbidden-overlay {
+  position: absolute;
+  font-size: 1.3rem;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 0 6px #ef4444);
+}
+
+.smoke-square {
+  background-color: rgba(100, 116, 139, 0.65) !important;
+  backdrop-filter: blur(2px);
+}
+
+.king-shielded-square {
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.45) 0%, rgba(202, 138, 4, 0.15) 100%) !important;
+  animation: pulse-king-shield 1.5s infinite alternate;
+}
+
+@keyframes pulse-king-shield {
+  from { box-shadow: inset 0 0 10px rgba(250, 204, 21, 0.6); }
+  to { box-shadow: inset 0 0 22px rgba(250, 204, 21, 0.95); }
+}
+
+.cursed-piece {
+  animation: pulse-curse 1.5s infinite alternate;
+}
+
+@keyframes pulse-curse {
+  from { filter: drop-shadow(0 0 4px #c084fc); }
+  to { filter: drop-shadow(0 0 10px #9333ea); }
+}

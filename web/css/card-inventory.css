@@ -1,0 +1,214 @@
+/* ==========================================================================
+   Hearthstone-style Non-Blocking Card Cast Banner & Board FX Animations
+   ========================================================================== */
+
+.card-showcase-overlay {
+  position: fixed;
+  top: 72px;
+  left: 16px;
+  z-index: 900;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  pointer-events: none;
+  animation: cast-banner-slide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cast-banner-slide {
+  from { opacity: 0; transform: translateX(-28px) scale(0.92); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.showcase-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.showcase-banner {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  text-transform: uppercase;
+}
+
+.showcase-banner.caster-you {
+  background: linear-gradient(90deg, #15803d, #22c55e);
+  color: #fff;
+  border: 1px solid #86efac;
+}
+
+.showcase-banner.caster-enemy {
+  background: linear-gradient(90deg, #b91c1c, #ef4444);
+  color: #fff;
+  border: 1px solid #fca5a5;
+  animation: pulse-danger 0.9s infinite alternate;
+}
+
+.showcase-card {
+  width: 188px;
+  border-radius: 14px;
+  border: 2.5px solid var(--showcase-border, #facc15);
+  background: var(--showcase-bg, linear-gradient(135deg, #1e1b4b, #0f172a));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.88), 0 0 24px rgba(250, 204, 21, 0.25);
+  padding: 0.65rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  animation: card-slam 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transform-origin: center;
+}
+
+@keyframes card-slam {
+  0% { transform: scale(1.25) rotate(-4deg); opacity: 0; }
+  70% { transform: scale(0.97) rotate(1deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.showcase-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+
+.showcase-gem {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--showcase-border, #facc15);
+  box-shadow: 0 0 8px var(--showcase-border, #facc15);
+}
+
+.showcase-type {
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--showcase-border, #facc15);
+  letter-spacing: 0.7px;
+}
+
+.showcase-art {
+  height: 56px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.25rem 0 0.4rem;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.55) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.showcase-icon {
+  font-size: 2.3rem;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.9));
+}
+
+.showcase-name {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #fff;
+  text-align: center;
+  margin-bottom: 0.35rem;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.showcase-desc {
+  font-size: 0.76rem;
+  line-height: 1.32;
+  color: #f1f5f9;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 0.45rem 0.5rem;
+  border-radius: 7px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.showcase-target-tag {
+  margin-top: 0.4rem;
+  background: #0284c7;
+  color: #fff;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 768px) {
+  .card-showcase-overlay {
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92vw, 320px);
+    justify-content: center;
+  }
+
+  @keyframes cast-banner-slide {
+    from { opacity: 0; transform: translate(-50%, -18px) scale(0.95); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
+
+  .showcase-content {
+    width: 100%;
+    align-items: center;
+  }
+
+  .showcase-banner {
+    font-size: 0.66rem;
+    padding: 0.22rem 0.65rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .showcase-card {
+    width: 100%;
+    padding: 0.38rem 0.55rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .showcase-card-header {
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .showcase-art {
+    width: 38px;
+    height: 38px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  .showcase-icon {
+    font-size: 1.5rem;
+  }
+
+  .showcase-name {
+    flex: 1;
+    text-align: left;
+    margin-bottom: 0;
+    font-size: 0.85rem;
+  }
+
+  .showcase-desc {
+    width: 100%;
+    font-size: 0.7rem;
+    padding: 0.28rem 0.4rem;
+  }
+
+  .showcase-target-tag {
+    width: 100%;
+    margin-top: 0.08rem;
+  }
+}
