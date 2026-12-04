@@ -7,7 +7,7 @@ const rootDir = path.resolve(__dirname, '..');
 const webDir = path.join(rootDir, 'web');
 const wwwDir = path.join(rootDir, 'www');
 
-const INCLUDE_FILES = ['index.html', 'manifest.json', 'sw.js'];
+const INCLUDE_FILES = ['index.html', 'manifest.json', 'sw.js', 'privacy.html'];
 const INCLUDE_DIRS = ['css', 'js', 'assets'];
 
 function copyRecursive(src, dest) {

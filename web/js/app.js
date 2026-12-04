@@ -1815,13 +1815,15 @@ document.addEventListener('DOMContentLoaded', () => {
   setupWebAdSimulator();
   if (window.monetization) {
     window.monetization.onChange(() => refreshMonetizationUI());
+    window.monetization.connectBilling();
     window.monetization.init();
     window.monetization.showLobbyBanner();
     refreshMonetizationUI();
   }
 
   // Register Android / PWA Service Worker (works over HTTPS or localhost)
-  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+  if (!window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator &&
+      (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 });

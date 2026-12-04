@@ -35,6 +35,10 @@ function createOnlineSession({
   let awaitingInit = false;
   // --- Online Multiplayer Setup ---
   btnCreateOnline.addEventListener('click', async () => {
+    if (!window.chessAudience?.allowsNetworkAndStore()) {
+      showToast('Онлайн доступен только в профиле взрослого.');
+      return;
+    }
     match.mode = 'online';
     const chosenSide = selectColor.value; // 'w', 'b', 'random'
     let hostSide = chosenSide;
@@ -100,6 +104,11 @@ function createOnlineSession({
   }
 
   async function joinOnlineRoom(code) {
+    await window.chessAudience?.ready;
+    if (!window.chessAudience?.allowsNetworkAndStore()) {
+      showToast('Онлайн доступен только в профиле взрослого.');
+      return;
+    }
     match.mode = 'online';
     awaitingInit = true;
     showToast(`Подключение к комнате ${code}...`);

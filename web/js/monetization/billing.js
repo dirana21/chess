@@ -1,47 +1,33 @@
 (function (root) {
   'use strict';
 
-  async function requestRemoveAdsPurchase(productId) {
-    // 1. PWA Digital Goods API (TWA / Google Play)
-    if (typeof window !== 'undefined' && typeof window.getDigitalGoodsService === 'function') {
-      try {
-        const service = await window.getDigitalGoodsService('https://play.google.com/billing');
-        const details = await service.getDetails([productId]);
-        if (details && details.length > 0 && typeof window.PaymentRequest === 'function') {
-          const req = new PaymentRequest(
-            [{ supportedMethods: 'https://play.google.com/billing', data: { sku: productId } }],
-            { total: { label: 'VIP — Без рекламы', amount: { currency: 'USD', value: '2.99' } } }
-          );
-          const resp = await req.show();
-          await resp.complete('success');
-          return { ok: true, method: 'play-digital-goods' };
-        }
-      } catch (e) {
-        return { ok: false, cancelled: true, error: String(e) };
-      }
-    }
+  const capacitor = () => typeof window === 'undefined' ? null : window.Capacitor;
+  const isNative = () => Boolean(capacitor()?.isNativePlatform?.());
+  const store = () => typeof window !== 'undefined' &&
+    window.chessAudience?.allowsNetworkAndStore() !== false
+    ? capacitor()?.Plugins?.NovaBilling : undefined;
 
-    // 2. Native Android Billing Bridge / Capacitor Billing
-    if (typeof window !== 'undefined' && window.AndroidBilling && typeof window.AndroidBilling.purchase === 'function') {
-      try {
-        const ok = await window.AndroidBilling.purchase(productId);
-        if (ok) {
-          return { ok: true, method: 'android-billing' };
-        }
-        return { ok: false, cancelled: true };
-      } catch (e) {
-        return { ok: false, error: String(e) };
+  async function purchase() {
+    try {
+      const result = await store()?.purchase();
+      switch (result?.status) {
+        case 'purchased': return { ok: true };
+        case 'cancelled': return { ok: false, cancelled: true };
+        case 'pending': return { ok: false, error: 'Google Play обрабатывает оплату. VIP включится после подтверждения.' };
+        default: return { ok: false, needsStoreBuild: !isNative(), error: 'Покупка недоступна в Google Play.' };
       }
+    } catch {
+      return { ok: false, error: 'Не удалось связаться с Google Play. Попробуйте ещё раз.' };
     }
-
-    const isNative = typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.();
-    return {
-      ok: false,
-      needsStoreBuild: !isNative,
-      error: 'Google Play Billing недоступен в этой сборке.'
-    };
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = requestRemoveAdsPurchase;
-  else root.requestRemoveAdsPurchase = requestRemoveAdsPurchase;
+  const billing = {
+    isNative,
+    purchase,
+    restore: () => store()?.restore(),
+    getOffer: () => store()?.getOffer(),
+    listen: callback => store()?.addListener('ownershipChanged', callback)
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = billing;
+  else root.ChessNovaBilling = billing;
 })(typeof window !== 'undefined' ? window : globalThis);

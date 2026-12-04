@@ -1,6 +1,6 @@
 {
   "name": "chess-nova-cards",
-  "version": "2.9.14",
+  "version": "2.9.16",
   "description": "Шахматы Нова — карточные и классические шахматы с колодами заклинаний, ИИ и мультиплеером.",
   "private": true,
   "scripts": {
@@ -12,11 +12,11 @@
     "android:open": "npx cap open android"
   },
   "dependencies": {
-    "@capacitor-community/admob": "^6.2.0",
-    "@capacitor/android": "^6.2.0",
-    "@capacitor/core": "^6.2.0"
+    "@capacitor-community/admob": "8.5.1",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.0"
+    "@capacitor/cli": "8.6.3"
   }
 }

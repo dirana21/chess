@@ -8,9 +8,9 @@
   const AdsGateway = typeof module !== 'undefined' && module.exports
     ? require('./ads.js')
     : root.ChessNovaAds;
-  const requestRemoveAdsPurchase = typeof module !== 'undefined' && module.exports
+  const billing = typeof module !== 'undefined' && module.exports
     ? require('./billing.js')
-    : root.requestRemoveAdsPurchase;
+    : root.ChessNovaBilling;
 
   const STORAGE_KEY = 'chess_nova_monetization_v1';
 
@@ -280,16 +280,47 @@
     }
 
     async purchaseRemoveAds() {
-      const result = await requestRemoveAdsPurchase(MONETIZATION_CONFIG.billing.vipProductId);
-      if (result.ok) {
-        this.state.adFree = true;
-        await this.hideLobbyBanner();
-        this.save();
-      }
+      const result = await billing.purchase();
+      if (result.ok) this.applyStoreOwnership({ status: 'purchased' });
       return result;
     }
 
+    applyStoreOwnership(result) {
+      if (!['purchased', 'none', 'pending'].includes(result?.status)) return;
+      const owned = result.status === 'purchased';
+      if (this.state.adFree === owned) return;
+      this.state.adFree = owned;
+      if (owned) this.hideLobbyBanner();
+      this.save();
+    }
+
+    async restorePurchases() {
+      try {
+        const result = await billing.restore();
+        this.applyStoreOwnership(result);
+        return result?.status;
+      } catch {
+        return 'unavailable';
+      }
+    }
+
+    async connectBilling() {
+      if (!billing.isNative()) return;
+      await root.chessAudience?.ready;
+      if (root.chessAudience?.allowsNetworkAndStore() === false) return;
+      billing.listen(result => this.applyStoreOwnership(result))?.catch(() => {});
+      this.restorePurchases();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') this.restorePurchases();
+      });
+    }
+
+    getVipOffer() {
+      return billing.getOffer();
+    }
+
     activateVipPreview() {
+      if (billing.isNative()) return false;
       this.state.adFree = true;
       this.hideLobbyBanner();
       this.save();

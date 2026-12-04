@@ -50,3 +50,23 @@
 .btn-danger-confirm:hover {
   background: linear-gradient(135deg, #f87171, #dc2626);
 }
+#audience-modal {
+  z-index: 20000;
+}
+
+#audience-form {
+  display: grid;
+  gap: 14px;
+}
+
+.restricted-audience #lobby-ad-banner,
+.restricted-audience #lobby-shop-actions,
+.restricted-audience #btn-watch-ad-coins,
+.restricted-audience #btn-shop-watch-ad-coins,
+.restricted-audience #btn-double-reward-ad,
+.restricted-audience #btn-bot-mulligan,
+.restricted-audience #btn-unlock-slot-ad,
+.restricted-audience #shop-vip-banner,
+.restricted-audience .ad-buy {
+  display: none !important;
+}

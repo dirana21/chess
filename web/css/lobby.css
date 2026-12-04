@@ -212,3 +212,12 @@
 
 .mt-2 { margin-top: 0.5rem; }
 .mt-4 { margin-top: 1rem; }
+.lobby-privacy {
+  text-align: center;
+  padding: 10px 16px;
+  font-size: 0.8rem;
+}
+
+.lobby-privacy a {
+  color: #a6a295;
+}

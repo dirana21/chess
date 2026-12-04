@@ -156,27 +156,32 @@ function createShop({ match, toggleGameMenu, showToast, showAppConfirm }) {
     refreshMonetizationUI();
     const btnBuyVip = document.getElementById('btn-buy-vip');
     const vipPrice = document.getElementById('shop-vip-price');
-    if (vipPrice && window.MONETIZATION_CONFIG) {
-      vipPrice.textContent = window.MONETIZATION_CONFIG.billing.vipPriceLabel;
-    }
+    if (vipPrice) vipPrice.textContent = window.ChessNovaBilling.isNative()
+      ? (vipOffer?.price || 'Google Play')
+      : 'Тестовый режим';
     if (btnBuyVip) {
       if (mon.isAdFree()) {
         btnBuyVip.textContent = '✅ VIP Активен';
         btnBuyVip.disabled = true;
       } else {
         btnBuyVip.textContent = '👑 Купить VIP';
-        btnBuyVip.disabled = false;
+        btnBuyVip.disabled = window.ChessNovaBilling.isNative() && !vipOffer?.available;
       }
     }
     renderShopGrid('shop-pieces-grid', 'pieces');
     renderShopGrid('shop-boards-grid', 'board');
   }
 
-  function openShopModal() {
+  let vipOffer;
+  async function openShopModal() {
     if (!modalShop) return;
     toggleGameMenu(true);
     renderShopModal();
     modalShop.classList.remove('hidden');
+    try {
+      vipOffer = await window.monetization.getVipOffer();
+      renderShopModal();
+    } catch {}
   }
 
   const btnOpenShop = document.getElementById('btn-open-shop');
@@ -186,6 +191,20 @@ function createShop({ match, toggleGameMenu, showToast, showAppConfirm }) {
   const btnWatchAdCoins = document.getElementById('btn-watch-ad-coins');
   const btnShopWatchAdCoins = document.getElementById('btn-shop-watch-ad-coins');
   const btnBuyVip = document.getElementById('btn-buy-vip');
+  const btnRestoreVip = document.getElementById('btn-restore-vip');
+  if (btnRestoreVip && window.ChessNovaBilling.isNative()) {
+    btnRestoreVip.classList.remove('hidden');
+    btnRestoreVip.addEventListener('click', async () => {
+      const status = await window.monetization.restorePurchases();
+      renderShopModal();
+      const message = {
+        purchased: 'VIP восстановлен.',
+        pending: 'Оплата ещё обрабатывается.',
+        none: 'На этом аккаунте нет покупки VIP.'
+      };
+      showToast(message[status] || 'Google Play временно недоступен.');
+    });
+  }
   const btnUnlockSlotCoins = document.getElementById('btn-unlock-slot-coins');
   const btnUnlockSlotAd = document.getElementById('btn-unlock-slot-ad');
   const btnDoubleRewardAd = document.getElementById('btn-double-reward-ad');
@@ -259,7 +278,9 @@ function createShop({ match, toggleGameMenu, showToast, showAppConfirm }) {
   if (btnBuyVip) {
     btnBuyVip.addEventListener('click', async () => {
       if (!window.monetization) return;
+      btnBuyVip.disabled = true;
       const res = await window.monetization.purchaseRemoveAds();
+      renderShopModal();
       if (res.ok) {
         renderShopModal();
         showToast('👑 VIP активирован! Вся реклама отключена, все скины открыты!');

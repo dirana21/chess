@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const base = new URL('../android/app/src/main/', import.meta.url);
 const manifestPath = new URL('AndroidManifest.xml', base);
@@ -29,7 +29,39 @@ if (appId !== testAppId) {
 const manifest = readFileSync(manifestPath, 'utf8');
 const metadata = `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${appId}" />`;
 const existing = /<meta-data\b[^>]*android:name="com\.google\.android\.gms\.ads\.APPLICATION_ID"[^>]*\/>/;
-const nextManifest = existing.test(manifest)
+let nextManifest = existing.test(manifest)
   ? manifest.replace(existing, metadata)
   : manifest.replace('</application>', `    ${metadata}\n    </application>`);
+const delayAds = '<meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true" />';
+if (!nextManifest.includes('com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT')) {
+  nextManifest = nextManifest.replace('</application>', `    ${delayAds}\n    </application>`);
+}
+if (!nextManifest.includes('com.google.android.gms.permission.AD_ID')) {
+  nextManifest = nextManifest.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ')
+    .replace('</manifest>', '    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />\n</manifest>');
+}
+const launcher = new URL('../web/assets/icons/icon-512.png', import.meta.url);
+if (existsSync(launcher)) {
+  const drawables = new URL('res/drawable-nodpi/', base);
+  mkdirSync(drawables, { recursive: true });
+  copyFileSync(launcher, new URL('nova_launcher.png', drawables));
+  nextManifest = nextManifest.replaceAll(/@mipmap\/ic_launcher(?:_round)?/g, '@drawable/nova_launcher');
+}
 writeFileSync(manifestPath, nextManifest);
+
+const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const versionCode = process.env.CHESS_ANDROID_VERSION_CODE || '1';
+if (!/^[1-9]\d*$/.test(versionCode) || Number(versionCode) > 2100000000) {
+  throw new Error('Invalid Android version code.');
+}
+const gradlePath = new URL('../../build.gradle', base);
+const gradle = readFileSync(gradlePath, 'utf8')
+  .replace(/versionCode \d+/, `versionCode ${versionCode}`)
+  .replace(/versionName "[^"]+"/, `versionName "${packageJson.version}"`);
+const billingDependency = '    implementation "com.android.billingclient:billing:8.3.0"';
+writeFileSync(gradlePath, gradle.includes(billingDependency)
+  ? gradle
+  : gradle.replace('dependencies {', `dependencies {\n${billingDependency}`));
+for (const name of ['MainActivity.java', 'NovaBillingPlugin.java']) {
+  copyFileSync(new URL(`../native/android/${name}`, import.meta.url), new URL(`java/com/chessnova/cards/${name}`, base));
+}

@@ -6,6 +6,7 @@
       this.config = config;
       this.isAdFree = isAdFree;
       this.initialization = null;
+      this.nativeReady = false;
       this.pendingLoads = {};
       this.bannerChange = Promise.resolve();
     }
@@ -24,11 +25,14 @@
     async init() {
       const runtime = this.getNativeRuntime();
       if (runtime !== 'capacitor-admob') return runtime;
+      await root.chessAudience?.ready;
+      if (root.chessAudience?.allowsNetworkAndStore() === false || this.isAdFree()) return runtime;
       if (!this.initialization) {
         const adMob = window.Capacitor.Plugins.AdMob;
-        this.initialization = adMob.initialize({ initializeForTesting: this.config.useTestAds })
-          .then(() => {
-            if (this.isAdFree()) return;
+        this.initialization = this._initializeNative(adMob)
+          .then(ready => {
+            this.nativeReady = ready;
+            if (!ready || this.isAdFree()) return;
             this._prepare(adMob, 'interstitial').catch(() => {});
             this._prepare(adMob, 'rewarded').catch(() => {});
           })
@@ -41,12 +45,39 @@
       return runtime;
     }
 
+    async _initializeNative(adMob) {
+      if (!this.config.useTestAds) {
+        let consent = await adMob.requestConsentInfo();
+        if (consent.status === 'REQUIRED' && consent.isConsentFormAvailable) {
+          consent = await adMob.showConsentForm();
+        }
+        const privacyButton = typeof document === 'undefined' ? null : document.getElementById('btn-ad-privacy');
+        if (privacyButton && consent.privacyOptionsRequirementStatus === 'REQUIRED') {
+          privacyButton.classList.remove('hidden');
+          privacyButton.onclick = async () => {
+            await adMob.showPrivacyOptionsForm();
+            this.nativeReady = false;
+            this.initialization = null;
+            this.pendingLoads = {};
+            await this.init();
+          };
+        }
+        if (!consent.canRequestAds) return false;
+      }
+      await adMob.initialize({
+        initializeForTesting: this.config.useTestAds,
+        maxAdContentRating: 'G'
+      });
+      return true;
+    }
+
     _prepare(adMob, kind) {
       if (!this.pendingLoads[kind]) {
         const method = kind === 'rewarded' ? 'prepareRewardVideoAd' : 'prepareInterstitial';
         this.pendingLoads[kind] = adMob[method]({
           adId: this.config[kind + 'Id'],
-          isTesting: this.config.useTestAds
+          isTesting: this.config.useTestAds,
+          npa: true
         }).catch(error => {
           delete this.pendingLoads[kind];
           throw error;
@@ -71,12 +102,14 @@
           if (runtime === 'capacitor-admob') {
             const adMob = window.Capacitor.Plugins.AdMob;
             if (visible) {
+              if (!this.nativeReady || this.isAdFree()) return false;
               await adMob.showBanner({
                 adId: this.config.bannerId,
                 adSize: 'ADAPTIVE_BANNER',
                 position: 'BOTTOM_CENTER',
                 margin: 0,
-                isTesting: this.config.useTestAds
+                isTesting: this.config.useTestAds,
+                npa: true
               });
             } else {
               await adMob.hideBanner();
@@ -101,6 +134,7 @@
         try {
           const AdMob = window.Capacitor.Plugins.AdMob;
           await this.init();
+          if (!this.nativeReady || this.isAdFree()) return { shown: false, runtime };
           await this._prepare(AdMob, 'interstitial');
           await AdMob.showInterstitial();
           return { shown: true, runtime };
@@ -141,6 +175,7 @@
         try {
           const AdMob = window.Capacitor.Plugins.AdMob;
           await this.init();
+          if (!this.nativeReady || this.isAdFree()) return { rewarded: false, runtime };
           await this._prepare(AdMob, 'rewarded');
           const reward = await this._waitForNativeReward(AdMob);
           if (reward) {
