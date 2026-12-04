@@ -4,7 +4,13 @@ function createChat({ match }) {
   const chatInput = document.getElementById('chat-input');
   const btnSendChat = document.getElementById('btn-send-chat');
   const emojiBtns = document.querySelectorAll('.emoji-btn');
+  const quickReactionsOnly = Boolean(window.Capacitor?.isNativePlatform?.());
+  const reactions = new Set(Array.from(emojiBtns, button => button.dataset.emoji));
 
+  if (quickReactionsOnly) {
+    document.querySelector('.chat-box .sidebar-box-header').textContent = 'Быстрые реакции';
+    chatInput.closest('.chat-input-row').classList.add('hidden');
+  }
 
   // --- Chat & Reactions ---
   function appendChatMessage(sender, text) {
@@ -20,7 +26,7 @@ function createChat({ match }) {
   }
 
   function sendChatMessage(text) {
-    if (!text.trim()) return;
+    if (!text.trim() || (quickReactionsOnly && !reactions.has(text))) return;
     appendChatMessage('Вы', text);
     if (match.mode === 'online') {
       match.network.sendChat(text, 'Соперник');
@@ -40,5 +46,11 @@ function createChat({ match }) {
     });
   });
 
-  return { chatMessagesEl, appendChatMessage };
+  function receiveChatMessage(data) {
+    if (!data || (quickReactionsOnly && !reactions.has(data.text))) return;
+    window.sounds.play('notify');
+    appendChatMessage(quickReactionsOnly ? 'Соперник' : data.sender, data.text);
+  }
+
+  return { chatMessagesEl, receiveChatMessage };
 }

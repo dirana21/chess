@@ -21,7 +21,7 @@ function createOnlineSession({
   renderActiveDecrees,
   updateTimerDisplay,
   updateCapturedPieces,
-  appendChatMessage,
+  receiveChatMessage,
   showAppConfirm,
   endGame
 }) {
@@ -218,10 +218,7 @@ function createOnlineSession({
     }
   });
 
-  match.network.on('chat', (data) => {
-    window.sounds.play('notify');
-    appendChatMessage(data.sender, data.text);
-  });
+  match.network.on('chat', receiveChatMessage);
 
   match.network.on('drawOffer', async () => {
     window.sounds.play('notify');

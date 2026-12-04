@@ -50,7 +50,7 @@ if (existsSync(launcher)) {
 writeFileSync(manifestPath, nextManifest);
 
 const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const versionCode = process.env.CHESS_ANDROID_VERSION_CODE || '1';
+const versionCode = process.env.CHESS_ANDROID_VERSION_CODE || '2';
 if (!/^[1-9]\d*$/.test(versionCode) || Number(versionCode) > 2100000000) {
   throw new Error('Invalid Android version code.');
 }

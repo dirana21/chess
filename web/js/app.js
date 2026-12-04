@@ -123,7 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const { btnOpenDeckBuilderHeader, screenDeckBuilder, modalCardInspector, updateLobbyDeckBanner, openDeckBuilderModal, closeDeckBuilderModal, turnDeckBuilderPage, openCardInspector, closeCardInspector } = deckBuilder;
   const { openRulesModal, closeRulesModal } = createRules({ toggleGameMenu });
   const { showCardPlayCinematic, findPieceSquares, playCardBoardAnimation } = createEffectsAnimation({ match });
-  const { chatMessagesEl, appendChatMessage } = createChat({ match });
+  const { chatMessagesEl, receiveChatMessage } = createChat({ match });
   const { btnOpenLogs, modalLogs } = createLogs({ match, showToast });
   const { cardHistorySidebar, cardPlayHistory, recordCardHistory, renderCardHistory, hideCardHistoryTooltip } = createCardHistory({ match });
   const { startTimer, stopTimer, updateTimerDisplay, handleTimeout } = createMatchClock({
@@ -1669,7 +1669,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderActiveDecrees,
     updateTimerDisplay,
     updateCapturedPieces,
-    appendChatMessage,
+    receiveChatMessage,
     showAppConfirm,
     endGame
   });

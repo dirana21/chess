@@ -1,6 +1,6 @@
 {
   "name": "chess-nova-cards",
-  "version": "2.9.16",
+  "version": "2.9.17",
   "description": "Шахматы Нова — карточные и классические шахматы с колодами заклинаний, ИИ и мультиплеером.",
   "private": true,
   "scripts": {
